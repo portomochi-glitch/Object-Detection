@@ -1,0 +1,18 @@
+# data & outputs
+data/
+runs/
+*.pt
+*.engine
+*.onnx
+*.zip
+*.tif
+*.tiff
+*.ntf
+!tests/data/**
+# python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/

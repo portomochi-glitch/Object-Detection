@@ -1,0 +1,130 @@
+import numpy as np
+import pytest
+
+from sarvd.artifacts import amplitude_to_display, apply_scenario, display_to_amplitude
+from sarvd.augment import SarPhotometric
+from sarvd.evaluate import evaluate
+from sarvd.geometry import clip_poly_to_window, nms_rotated, poly_to_xywhr, probiou, transform_polys, xywhr_to_poly
+from sarvd.io import parse_spacing, to_uint8
+from sarvd.labels import Objects
+from sarvd.tiling import ShelfPacker, extract_tile, resample_to_spacing, tile_grid, tile_starts
+
+
+def box(cx, cy, w=40, h=20, a=0.3):
+    return xywhr_to_poly(np.array([[cx, cy, w, h, a]]))[0]
+
+
+def test_parse_spacing():
+    assert parse_spacing("0.3") == (0.3, 0.3)
+    assert parse_spacing("0.3,0.25") == (0.3, 0.25)
+    assert parse_spacing(None) is None
+
+
+def test_tile_starts_cover_and_overlap():
+    s = tile_starts(2000, 512, 0.9)
+    assert s[0] == 0 and s[-1] == 2000 - 512
+    assert max(np.diff(s)) <= 52
+    s5 = tile_starts(2000, 512, 0.5)
+    assert np.diff(s5)[0] == 256
+    assert tile_starts(300, 512, 0.5) == [0]
+    assert len(tile_grid(1000, 1000, 512, 0.5)) == 9
+
+
+def test_extract_tile_pads():
+    t = extract_tile(np.ones((100, 700), np.uint8), 0, 600, 512)
+    assert t.shape == (512, 512) and t[:100, :100].all() and not t[100:].any() and not t[:, 100:].any()
+
+
+def test_resample_and_labels_roundtrip():
+    img = np.zeros((512, 512), np.uint8)
+    out, sy, sx = resample_to_spacing(img, (0.1, 0.1), 0.25)
+    assert out.shape == (205, 205) and abs(sy - 205 / 512) < 1e-9
+    p = box(100, 100)[None]
+    back = transform_polys(transform_polys(p, sy, sx), 1 / sy, 1 / sx)
+    assert np.allclose(back, p, atol=1e-3)
+
+
+def test_clip_poly():
+    p = box(10, 50, 40, 20, 0.0)
+    assert clip_poly_to_window(p, 0, 0, 512, 512, 0.5) is not None  # 75 % visible
+    assert clip_poly_to_window(p, 25, 0, 512, 512, 0.5) is None      # < 50 % visible
+
+
+def test_probiou_and_nms():
+    a = np.array([[50, 50, 40, 20, 0.3]])
+    assert probiou(a, a)[0, 0] > 0.99
+    polys = np.stack([box(100, 100), box(102, 101), box(300, 300)])
+    keep = nms_rotated(polys, np.array([0.9, 0.8, 0.7]), 0.3)
+    assert sorted(keep.tolist()) == [0, 2]
+    keep2 = nms_rotated(polys, np.array([0.9, 0.8, 0.7]), 0.3, method="probiou")
+    assert sorted(keep2.tolist()) == [0, 2]
+    x = poly_to_xywhr(box(100, 100, 40, 20, 0.3)[None])[0]
+    assert abs(max(x[2], x[3]) - 40) < 0.1
+
+
+def test_shelf_packer():
+    pk = ShelfPacker(tile=512)
+    outs = [pk.add(np.full((200, 200), i, np.uint8), box(50, 50)[None], [0]) for i in range(7)]
+    outs = [o for o in outs if o is not None] + [pk.flush()]
+    assert len(outs) == 2 and len(outs[0][1]) == 4
+
+
+def test_eval_perfect_and_miss():
+    gt = Objects(np.stack([box(100, 100), box(300, 300)]), ["vehicle"] * 2, np.zeros(2, bool))
+    det = gt.copy()
+    det.scores = np.array([0.9, 0.8], np.float32)
+    r = evaluate({"a": det}, {"a": gt}, ["vehicle"])
+    assert r["mAP"] == pytest.approx(1.0)
+    det1 = det.subset([0])
+    r = evaluate({"a": det1}, {"a": gt}, ["vehicle"])
+    assert r["mAP"] == pytest.approx(0.5)
+
+
+def test_display_roundtrip():
+    u8 = np.arange(256, dtype=np.uint8).reshape(16, 16)
+    assert np.array_equal(amplitude_to_display(display_to_amplitude(u8)), u8)
+
+
+def test_to_uint8_complex():
+    rng = np.random.default_rng(0)
+    cx = (rng.normal(size=(64, 64)) + 1j * rng.normal(size=(64, 64))).astype(np.complex64)
+    u = to_uint8(cx)
+    assert u.dtype == np.uint8 and u.max() == 255
+
+
+@pytest.mark.parametrize("steps", [
+    [{"type": "moving_targets", "fraction": 1.0, "shift_px": 20, "defocus_px": 10}],
+    [{"type": "strong_scatterers", "n": 2, "sir_db": 45, "window": "rect"}],
+    [{"type": "strong_scatterers", "n": 2, "sir_db": 45, "window": "taylor"}],
+    [{"type": "rfi", "kind": "mixed"}],
+    [{"type": "azimuth_ambiguity"}],
+    [{"type": "thermal_noise"}],
+])
+def test_artifacts_run(steps):
+    rng = np.random.default_rng(0)
+    img = rng.integers(60, 120, (256, 300)).astype(np.uint8)
+    gt = Objects(np.stack([box(100, 100), box(200, 150)]), ["vehicle"] * 2, np.zeros(2, bool))
+    out, g2 = apply_scenario(img, gt, steps, seed=1)
+    assert out.shape == img.shape and out.dtype == np.uint8 and len(g2) == 2
+    if steps[0]["type"] == "moving_targets":
+        assert np.allclose(np.abs(g2.polys[:, :, 0] - gt.polys[:, :, 0]), 20, atol=1e-3) or (g2.polys[:, :, 0] == 299).any()
+
+
+def test_sidelobe_level():
+    """Rect window -> first sidelobe ~ -13 dB; taylor much lower."""
+    from sarvd.artifacts import _add_psf
+
+    rng = np.random.default_rng(0)
+    for win, lo, hi in (("rect", -15, -11), ("taylor", -60, -25)):
+        cx = np.zeros((256, 256), np.complex64)
+        _add_psf(cx, 128, 128, 1.0, 0.5, win, rng, patch=256)
+        cut = 20 * np.log10(np.abs(cx[128]) + 1e-12)
+        side = cut[128 + 3:128 + 30].max()
+        assert lo < side < hi, (win, side)
+
+
+def test_sar_photometric():
+    aug = SarPhotometric({"speckle": {"p": 1}, "blur": {"p": 1}, "jpeg": {"p": 1}})
+    lab = {"img": np.full((64, 64, 3), 120, np.uint8)}
+    out = aug(lab)["img"]
+    assert out.shape == (64, 64, 3) and out.dtype == np.uint8 and out.std() > 0

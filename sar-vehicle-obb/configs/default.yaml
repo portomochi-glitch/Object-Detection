@@ -1,0 +1,116 @@
+# sarvd default configuration  (override any key from the CLI: -o train.epochs=50 gsd.train_spacings=[0.2,0.3])
+seed: 0
+
+data:
+  root: data/processed/sived_ms          # tiled multi-scale YOLO dataset is written here
+  classes: [vehicle]
+  class_map: {Vehicle: vehicle, vehicle: vehicle, car: vehicle, Car: vehicle, CA: vehicle, tank: vehicle, Tank: vehicle, TA: vehicle}
+  sources:
+    - name: sived
+      format: sived
+      path: data/raw/SIVED
+      # Native pixel spacing per sub-collection (m/px). MSTAR chips are ~0.202 m/px
+      # (0.3 m resolution, oversampled); FARAD / MiniSAR 0.1 m.  pixel_spacing: forces one value.
+      spacing_by_source: {MSTAR: 0.202, FARAD: 0.1, MiniSAR: 0.1}
+    # Additional DOTA-layout datasets (RSAR car/tank subset, Mix MSTAR, your own labels):
+    # - name: rsar_vehicles
+    #   format: dota
+    #   path: data/raw/RSAR_vehicles
+    #   splits: {train: train, val: val, test: test}
+    #   pixel_spacing: null       # unknown -> used at native scale only (no multi-scale resampling)
+
+gsd:
+  # Every training image is resampled to each of these pixel spacings (m/px)
+  train_spacings: [0.1, 0.15, 0.25, 0.35, 0.5]
+  max_upsample: 2.0        # skip a scale if it needs > 2x upsampling (no new information)
+  min_object_px: 3         # drop objects whose short side is below this after resampling
+
+tiling:
+  tile: 512
+  train_overlap: 0.9       # 90 % overlap -> stride 51 px
+  val_overlap: 0.5
+  test_overlap: 0.5        # inference / eval; tiles merged with rotated NMS
+  min_visible: 0.5         # keep a clipped object if >= 50 % of its area lies in the tile
+  tile_oversample: 3       # keep <= 3x (image area / tile area) tiles per image per scale (null = all)
+  max_tiles_per_image: 256 # hard cap per image per scale
+  empty_tile_keep: 0.1     # fraction of object-free tiles kept as negatives
+  pack_small: true         # images smaller than a tile are shelf-packed (no resizing)
+  pad_value: 0
+
+normalize:                 # only for non-uint8 inputs (float / uint16 / complex TIFF, SICD)
+  method: db_percentile    # db_percentile | db_range | linear_percentile | sqrt
+  low_pct: 1.0
+  high_pct: 99.8
+
+# Offline physics-artifact augmentation (applied in `prepare`, native resolution)
+augment_artifacts:
+  prob: 0.0                # e.g. 0.25 to corrupt 25 % of training image-scales
+  config: configs/artifacts.yaml
+  scenarios: [moving_light, sidelobes_rect, rfi_narrow, ambiguity, noise]
+  display_db_range: 50
+  azimuth_axis: 1
+
+# Online SAR photometric augmentation (see src/sarvd/augment.py)
+sar_aug:
+  enabled: true
+  db_range: 50.0
+  speckle:     {p: 0.3, looks: [1.0, 4.0]}
+  gain_db:     {p: 0.5, range: [-4.0, 4.0]}
+  contrast:    {p: 0.4, range: [0.8, 1.25]}
+  gamma:       {p: 0.3, range: [0.75, 1.35]}
+  blur:        {p: 0.25, sigma: [0.3, 1.2]}
+  noise_floor: {p: 0.2, cnr_db: [3.0, 15.0]}
+  jpeg:        {p: 0.2, quality: [60, 95]}
+
+# Custom foundation-model backbone (leave factory: null to use the stock YOLO backbone)
+backbone:
+  factory: null            # e.g. my_fm.models.build_encoder   (or sarvd.models.examples.torchvision_resnet)
+  kwargs: {}               # passed to the factory
+  weights: null            # checkpoint for the FM (state_dict); weights_prefix / weights_key optional
+  in_chans: 3              # 1 if your FM takes single-channel SAR
+  mean: null               # per-channel input normalisation of your FM (input is 0..1)
+  std: null
+  out_indices: null        # which FM outputs to use (null = all)
+  patch_size: 16           # for ViT token outputs
+  num_prefix_tokens: 0     # CLS / register tokens to strip
+  freeze: false            # true = linear-probe (FM frozen), false = fine-tune
+  neck_scale: s            # YOLO26 neck/head width: n | s | m | l | x
+
+train:
+  model: yolo26s-obb.pt    # n for Orin Nano, s/m for Orin NX/AGX; yolo11*-obb.pt also works
+  epochs: 150
+  batch: 16
+  device: 0                # 'cpu', 0, '0,1'
+  workers: 8
+  patience: 40
+  project: runs/obb
+  name: sived_ms
+  optimizer: auto
+  cos_lr: true
+  close_mosaic: 15
+  hyp:                     # Ultralytics geometric augmentation, tuned for SAR
+    scale: 0.25            # +-25 % zoom jitter on top of explicit multi-scale GSD training
+    degrees: 10.0          # slight rotations (vehicles are OBB; set 180 for full rotation)
+    translate: 0.1
+    shear: 0.0             # shear/perspective are not physical for SAR geometry
+    perspective: 0.0
+    fliplr: 0.5            # azimuth mirror = opposite flight direction
+    flipud: 0.5            # range mirror = opposite look side (shadow direction flips)
+    mosaic: 1.0
+    mixup: 0.0             # alpha-blending scenes is not physical for SAR
+    hsv_h: 0.0             # gray imagery: disable colour jitter (sar_aug handles radiometry)
+    hsv_s: 0.0
+    hsv_v: 0.0
+
+predict:
+  target_spacing: 0.25     # default pixel spacing to run the detector at
+  conf: 0.25               # operating threshold (P/R/F1 in eval also use this)
+  merge_iou: 0.3           # rotated NMS across overlapping tiles
+  merge_method: poly       # poly (exact) | probiou
+  drop_border_px: 3        # drop boxes cut by an interior tile edge
+  batch: 16
+  device: null
+
+eval:
+  iou_thr: 0.5
+  conf: 0.01               # low threshold for AP computation

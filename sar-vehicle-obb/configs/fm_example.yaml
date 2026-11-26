@@ -1,0 +1,38 @@
+# Example: swap the YOLO backbone for your own foundation model.
+#   sarvd train -c configs/fm_example.yaml
+_base_: default.yaml
+
+backbone:
+  # Any importable callable returning nn.Module. Replace with e.g. my_sar_fm.build_vit_base
+  factory: sarvd.models.examples.torchvision_resnet
+  kwargs: {name: resnet50, weights: null, in_chans: 1}
+  weights: null              # path/to/your_fm_checkpoint.pth
+  weights_prefix: null       # e.g. "encoder." to strip a prefix
+  in_chans: 1
+  mean: [0.5]
+  std: [0.25]
+  out_indices: null          # resnet example returns [C3, C4, C5]
+  freeze: false
+  neck_scale: s
+
+# ViT-style FM (token output) example:
+# backbone:
+#   factory: sarvd.models.examples.tiny_vit
+#   kwargs: {in_chans: 1, patch_size: 16, dim: 192, depth: 4}
+#   in_chans: 1
+#   patch_size: 16
+#   num_prefix_tokens: 1     # CLS token
+#   freeze: true
+
+train:
+  name: sived_fm
+  hyp:
+    scale: 0.25
+    degrees: 10.0
+    translate: 0.1
+    fliplr: 0.5
+    flipud: 0.5
+    mosaic: 1.0
+    hsv_h: 0.0
+    hsv_s: 0.0
+    hsv_v: 0.0

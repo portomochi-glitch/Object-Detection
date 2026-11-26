@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sarvd"
+version = "0.1.0"
+description = "Oriented land-vehicle detection in SAR imagery: GSD-aware tiling, multi-scale YOLO-OBB, FM backbones, artifact robustness"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "numpy>=1.23",
+  "opencv-python-headless>=4.8",
+  "shapely>=2.0",
+  "scipy>=1.10",
+  "pyyaml>=6.0",
+  "tifffile>=2023.1",
+  "tqdm",
+  "ultralytics>=8.3.200",
+]
+
+[project.optional-dependencies]
+geo = ["rasterio>=1.3"]
+complex = ["sarpy>=1.3.58"]
+download = ["gdown>=5.0"]
+dev = ["pytest>=7"]
+all = ["rasterio>=1.3", "sarpy>=1.3.58", "gdown>=5.0", "pytest>=7"]
+
+[project.scripts]
+sarvd = "sarvd.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
