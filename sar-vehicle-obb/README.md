@@ -35,6 +35,11 @@ pytest -q                         # unit tests
 GPU training: install the CUDA build of PyTorch first (pytorch.org). Docker: `docker/Dockerfile`
 (x86 GPU) and `docker/Dockerfile.jetson`.
 
+## Google Colab
+Upload `sar-vehicle-obb.zip` to My Drive, open `notebooks/colab_sarvd.ipynb` in Colab (GPU runtime) and run
+top to bottom: installs, downloads SIVED, trains YOLO26s / native / RTMDet-R / CFAR, benchmarks, exports ONNX.
+Runs are saved to `MyDrive/sarvd_runs/` (configs: `configs/colab.yaml`, `configs/bench_colab.yaml`).
+
 ## Quick start
 ```bash
 sarvd download sived --dest data/raw            # SIVED (1,044 chips, 12k rotated vehicle boxes)
