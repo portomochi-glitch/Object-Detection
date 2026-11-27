@@ -1,5 +1,6 @@
 # sarvd default configuration  (override any key from the CLI: -o train.epochs=50 gsd.train_spacings=[0.2,0.3])
 seed: 0
+engine: ultralytics      # default for `sarvd train`: ultralytics | native | mmrotate | cfar  (see `sarvd licenses`)
 
 data:
   root: data/processed/sived_ms          # tiled multi-scale YOLO dataset is written here
@@ -101,6 +102,40 @@ train:
     hsv_h: 0.0             # gray imagery: disable colour jitter (sar_aug handles radiometry)
     hsv_s: 0.0
     hsv_v: 0.0
+
+# ---- engine: native (sarvd RotCenterNet, own code, no third-party detector licence) ----
+native:
+  backbone: resnet18       # resnet18 | resnet34 | resnet50 | fm (uses the `backbone:` FM section above)
+  backbone_weights: null   # local torchvision ImageNet .pth (offline); null = random init
+  in_chans: 1
+  neck_ch: 128
+  head_ch: 64
+  epochs: 120
+  batch: 16
+  lr: 0.001
+  weight_decay: 0.0001
+  workers: 8
+  val_every: 5
+  device: 0
+  project: runs/native
+  name: rcn_r18
+
+# ---- engine: mmrotate (Rotated RTMDet, Apache-2.0) ----
+mmrotate:
+  size: s                  # tiny | s | m | l
+  epochs: 72
+  batch: 8
+  workers: 4
+  val_every: 6
+  lr: null                 # default 0.004*batch/32
+  load_from: null          # local DOTA-pretrained RTMDet-R checkpoint (Apache-2.0) to fine-tune from
+  sar_aug: true
+  project: runs/mmrotate
+  name: rtmdet_r_s
+
+# ---- engine: cfar (classical CA-CFAR baseline, own code) ----
+cfar:
+  params: {}               # overrides of sarvd.engines.cfar.DEFAULTS; `sarvd train --engine cfar` grid-searches
 
 predict:
   target_spacing: 0.25     # default pixel spacing to run the detector at

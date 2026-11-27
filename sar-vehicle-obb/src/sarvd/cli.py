@@ -9,6 +9,10 @@
   artifacts  preview artifact scenarios on one image
   convert    complex SAR (SICD/SLC/complex TIFF) -> detected TIFF with pixel spacing
   export     export weights to ONNX / TensorRT (Jetson)
+  bench      compare engines (accuracy / robustness / speed) from configs/bench.yaml
+  licenses   print the licence table of all engines
+
+Engines (--engine): ultralytics (AGPL-3.0), native (own code), mmrotate (Apache-2.0), cfar (own code).
 """
 from __future__ import annotations
 
@@ -32,7 +36,8 @@ def _detector(args, cfg):
                          conf=args.conf if args.conf is not None else pc["conf"], merge_iou=pc["merge_iou"],
                          merge_method=pc.get("merge_method", "poly"), batch=args.batch or pc["batch"],
                          device=args.device if args.device is not None else pc.get("device"), half=args.half,
-                         drop_border_px=pc.get("drop_border_px", 3), class_names=cfg["data"]["classes"])
+                         drop_border_px=pc.get("drop_border_px", 3), class_names=cfg["data"]["classes"],
+                         engine=args.engine, cfg=cfg)
 
 
 def _test_items(args, cfg):
@@ -67,6 +72,7 @@ def main(argv=None):
 
     p = sub.add_parser("train", help="train detector")
     _common(p)
+    p.add_argument("--engine", default=None, choices=["ultralytics", "native", "mmrotate", "cfar"], help="default: config 'engine'")
     p.add_argument("--data", default=None, help="dataset.yaml (default <data.root>/dataset.yaml)")
     p.add_argument("--model", default=None, help="e.g. yolo26n-obb.pt / yolo26s-obb.pt / yolo11s-obb.pt")
     p.add_argument("--epochs", type=int)
@@ -75,7 +81,8 @@ def main(argv=None):
     p.add_argument("--resume", action="store_true")
 
     def det_args(p):
-        p.add_argument("-w", "--weights", required=True, help=".pt / .onnx / .engine")
+        p.add_argument("-w", "--weights", default=None, help=".pt / .onnx / .engine / .pth / cfar .json")
+        p.add_argument("--engine", default=None, choices=["ultralytics", "native", "mmrotate", "cfar"], help="default: guessed from weights")
         p.add_argument("--target-spacing", type=float, nargs="*", default=None,
                        help="pixel spacing (m) to run the detector at; several values for eval sweeps")
         p.add_argument("--conf", type=float, default=None)
@@ -127,6 +134,7 @@ def main(argv=None):
 
     p = sub.add_parser("export", help="export to onnx / engine (TensorRT)")
     p.add_argument("-w", "--weights", required=True)
+    p.add_argument("--engine", default=None, choices=["ultralytics", "native", "mmrotate", "cfar"])
     p.add_argument("--format", default="engine", choices=["engine", "onnx", "openvino", "torchscript"])
     p.add_argument("--imgsz", type=int, default=512)
     p.add_argument("--half", action="store_true")
@@ -137,7 +145,30 @@ def main(argv=None):
     p.add_argument("--device", default=0)
     p.add_argument("--workspace", type=float, default=None, help="TensorRT workspace GB")
 
+    p = sub.add_parser("bench", help="compare engines")
+    p.add_argument("-c", "--config", default="configs/bench.yaml")
+    p.add_argument("--only", nargs="*", default=None, help="engine ids to run")
+    p.add_argument("--no-train", action="store_true", help="skip engines without weights instead of training")
+
+    sub.add_parser("licenses", help="licence table of the engines")
+
     args = ap.parse_args(argv)
+
+    from .offline import apply_offline_env
+
+    apply_offline_env()
+
+    if args.cmd == "licenses":
+        from .bench import licences_markdown
+
+        print(licences_markdown())
+        return
+
+    if args.cmd == "bench":
+        from .bench import run_bench
+
+        run_bench(args.config, args.only, False if args.no_train else None)
+        return
 
     if args.cmd == "download":
         from .datasets.sived import download
@@ -152,18 +183,13 @@ def main(argv=None):
         return
 
     if args.cmd == "export":
-        from ultralytics import YOLO
+        from .engines import detect_engine, get_engine
 
-        from .predict import precision_kwargs
-
-        kw = dict(format=args.format, imgsz=args.imgsz, batch=args.batch, dynamic=args.dynamic, device=args.device,
-                  **precision_kwargs(fp16=args.half, int8=args.int8))
-        if args.data:
-            kw["data"] = args.data
-        if args.workspace:
-            kw["workspace"] = args.workspace
-        out = YOLO(args.weights, task="obb").export(**kw)
-        print(f"Exported: {out}\nNOTE: TensorRT engines are device-specific - build them on the Jetson itself.")
+        name = args.engine or detect_engine(args.weights)
+        out = get_engine(name).export(args.weights, args.format, half=args.half, int8=args.int8, batch=args.batch,
+                                      dynamic=args.dynamic, device=args.device, data=args.data, imgsz=args.imgsz,
+                                      workspace=args.workspace)
+        print(f"Exported ({name}): {out}\nNOTE: TensorRT engines are device-specific - build them on the Jetson itself.")
         return
 
     if args.cmd == "artifacts":
@@ -206,10 +232,14 @@ def main(argv=None):
 
         prepare(cfg, args.out, args.clean)
     elif args.cmd == "train":
-        from .train import train
+        from .engines import get_engine
 
-        train(cfg, args.data, model=args.model, epochs=args.epochs, batch=args.batch, device=args.device,
-              resume=args.resume or None)
+        name = args.engine or cfg.get("engine", "ultralytics")
+        data = args.data or str(Path(cfg["data"]["root"]) / "dataset.yaml")
+        ov = dict(epochs=args.epochs, batch=args.batch, device=args.device)
+        if name == "ultralytics":
+            ov.update(model=args.model, resume=args.resume or None)
+        get_engine(name, cfg).train(cfg, data, **ov)
     elif args.cmd == "predict":
         from .io import list_images
         from .predict import run_predict

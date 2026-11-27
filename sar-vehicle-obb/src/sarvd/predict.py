@@ -15,37 +15,30 @@ from .labels import Objects, write_dota
 from .tiling import extract_tile, resample_to_spacing, tile_grid
 
 
-def precision_kwargs(fp16: bool = False, int8: bool = False) -> dict:
-    """Ultralytics >= 8.4 replaced half/int8 with ``quantize``; support both."""
-    if not (fp16 or int8):
-        return {}
-    from ultralytics.cfg import DEFAULT_CFG_DICT
-
-    if "quantize" in DEFAULT_CFG_DICT:
-        return {"quantize": "int8" if int8 else 16}
-    return {"int8": True} if int8 else {"half": True}
+from .engines.ultralytics_engine import precision_kwargs  # noqa: F401  (backwards compat)
 
 
 class TiledDetector:
-    def __init__(self, weights: str, tile: int = 512, overlap: float = 0.5, conf: float = 0.25,
+    """Engine-agnostic full-scene detector (tiling + border handling + rotated-NMS merge)."""
+
+    def __init__(self, weights: str | None, tile: int = 512, overlap: float = 0.5, conf: float = 0.25,
                  tile_iou: float = 0.5, merge_iou: float = 0.3, merge_method: str = "poly",
                  batch: int = 16, device=None, half: bool = False, drop_border_px: int = 3,
-                 class_names: list[str] | None = None, fixed_batch: bool | None = None, max_det: int = 1000):
-        from ultralytics import YOLO
+                 class_names: list[str] | None = None, fixed_batch: bool | None = None, max_det: int = 1000,
+                 engine: str | None = None, cfg: dict | None = None):
+        from .engines import detect_engine, get_engine
 
-        self.model = YOLO(weights, task="obb")
+        self.engine_name = engine or detect_engine(weights)
+        self.engine = get_engine(self.engine_name, cfg)
+        kw = dict(half=half, batch=batch, imgsz=tile, tile_iou=tile_iou, max_det=max_det)
+        if fixed_batch is not None:
+            kw["fixed_batch"] = fixed_batch
+        self.engine.load(weights, device=device, **kw)
         self.tile, self.overlap, self.conf = tile, overlap, conf
-        self.tile_iou, self.merge_iou, self.merge_method = tile_iou, merge_iou, merge_method
+        self.merge_iou, self.merge_method = merge_iou, merge_method
         self.batch, self.device, self.half = batch, device, half
         self.drop_border_px = drop_border_px
-        self.max_det = max_det
-        # TensorRT/ONNX engines are often exported with a static batch -> pad last batch
-        self.fixed_batch = fixed_batch if fixed_batch is not None else str(weights).endswith((".engine", ".onnx"))
-        names = getattr(self.model, "names", None) or {}
-        if class_names:
-            self.class_names = list(class_names)
-        else:
-            self.class_names = [names[i] for i in sorted(names)] if names else ["vehicle"]
+        self.class_names = list(class_names) if class_names else list(self.engine.class_names)
 
     # ------------------------------------------------------------------ core
     def detect_array(self, u8: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -56,19 +49,10 @@ class TiledDetector:
         all_p, all_s, all_c = [], [], []
         for b in range(0, len(grid), self.batch):
             chunk = grid[b:b + self.batch]
-            tiles = [cv2.cvtColor(extract_tile(u8, y0, x0, self.tile, 0), cv2.COLOR_GRAY2BGR) for y0, x0 in chunk]
-            n_real = len(tiles)
-            if self.fixed_batch and n_real < self.batch:
-                tiles += [np.zeros_like(tiles[0])] * (self.batch - n_real)
-            results = self.model.predict(tiles, imgsz=self.tile, conf=self.conf, iou=self.tile_iou, device=self.device,
-                                         verbose=False, max_det=self.max_det, batch=len(tiles),
-                                         **precision_kwargs(fp16=self.half))
-            for (y0, x0), r in zip(chunk, results[:n_real]):
-                if r.obb is None or len(r.obb) == 0:
+            tiles = [extract_tile(u8, y0, x0, self.tile, 0) for y0, x0 in chunk]
+            for (y0, x0), (p, s, c) in zip(chunk, self.engine.predict(tiles, self.conf)):
+                if len(p) == 0:
                     continue
-                p = r.obb.xyxyxyxy.cpu().numpy().reshape(-1, 4, 2)
-                s = r.obb.conf.cpu().numpy()
-                c = r.obb.cls.cpu().numpy().astype(int)
                 if self.drop_border_px > 0:
                     keep = self._not_truncated(p, y0, x0, h, w)
                     p, s, c = p[keep], s[keep], c[keep]
@@ -100,6 +84,7 @@ class TiledDetector:
         """Detect on a SarImage; result polygons are in the image's native pixel grid."""
         u8 = to_uint8(img.data, **(normalize or {}))
         sy = sx = 1.0
+        self.engine.spacing = target_spacing or (float(np.mean(img.spacing)) if img.spacing else None)
         if target_spacing is not None:
             if img.spacing is None:
                 raise ValueError(f"{img.path}: pixel spacing unknown - pass --pixel-spacing")

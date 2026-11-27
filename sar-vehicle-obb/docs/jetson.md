@@ -23,3 +23,13 @@ A 10k × 10k scene at 0.25 m with 50 % overlap is ~1,500 tiles. Use `--overlap 0
 are ≪ tile size. Memory: the scene is held as uint8 after normalisation; float32/complex inputs need ~4–8 B/px
 during conversion — pre-convert huge SICDs with `sarvd convert` on a workstation if RAM is tight.
 Custom FM backbones: check the FM exports to ONNX first (`--format onnx`) — unsupported ops are the usual blocker.
+
+## Other engines on Jetson
+* **native** (own code): `sarvd export -w best.pt --engine native --format onnx` (dynamic batch). Either run it
+  with onnxruntime-gpu for Jetson (TensorRT execution provider is picked automatically):
+  `sarvd predict -w best.onnx scene.tif ...`, or build a plain engine with
+  `trtexec --onnx=best.onnx --fp16 --minShapes=images:1x1x512x512 --optShapes=images:8x1x512x512 --maxShapes=images:16x1x512x512 --saveEngine=best.trt`
+  (decoding is a 3x3 max-pool + top-k, no NMS plugin needed).
+* **mmrotate** (Apache-2.0): build mmcv on the device (`FORCE_CUDA=1 scripts/build_mmcv.sh`) and convert with
+  MMDeploy `tools/deploy.py configs/mmrotate/rotated-detection_tensorrt-fp16_static-512x512.py best.py best.pth`.
+* **cfar**: CPU only, no export needed.

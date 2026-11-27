@@ -1,0 +1,61 @@
+# Framework comparison.  Run:  sarvd bench -c configs/bench.yaml   [--only id1 id2] [--no-train]
+# Every engine sees the SAME prepared tiles (sarvd prepare), the SAME test manifest, and the SAME
+# tiling / border handling / rotated-NMS merge / DOTA evaluation -> differences are the detector only.
+config: configs/default.yaml       # data, tiling, normalisation, eval settings
+out: runs/bench
+device: 0                          # 'cpu' or GPU index
+batch: 8                           # tiles per inference call
+train_missing: true                # train engines whose weights don't exist (needs a `train:` section)
+
+engines:
+  - id: yolo26s                    # AGPL-3.0 reference
+    engine: ultralytics
+    weights: runs/obb/sived_ms/weights/best.pt
+    train: {model: offline/weights/yolo26s-obb.pt, epochs: 150}
+  - id: yolo26n
+    engine: ultralytics
+    weights: runs/obb/sived_ms_n/weights/best.pt
+    train: {model: offline/weights/yolo26n-obb.pt, epochs: 150}
+    cfg: {train: {name: sived_ms_n}}
+  - id: rcn_r18                    # own code
+    engine: native
+    weights: runs/native/rcn_r18/weights/best.pt
+    train: {epochs: 120}
+    cfg: {native: {backbone: resnet18, backbone_weights: offline/torch/hub/checkpoints/resnet18-f37072fd.pth, name: rcn_r18}}
+  - id: rcn_r50
+    engine: native
+    weights: runs/native/rcn_r50/weights/best.pt
+    train: {epochs: 120}
+    cfg: {native: {backbone: resnet50, backbone_weights: offline/torch/hub/checkpoints/resnet50-11ad3fa6.pth, name: rcn_r50, batch: 12}}
+  # - id: rcn_myfm                 # your foundation model as the native backbone
+  #   engine: native
+  #   weights: runs/native/rcn_myfm/weights/best.pt
+  #   train: {epochs: 80}
+  #   cfg:
+  #     native: {backbone: fm, name: rcn_myfm}
+  #     backbone: {factory: my_fm.build_encoder, weights: offline/weights/my_fm.pth, in_chans: 1, freeze: false}
+  - id: rtmdet_r_s                 # Apache-2.0
+    engine: mmrotate
+    weights: runs/mmrotate/rtmdet_r_s/weights/best.pth
+    train: {epochs: 72}
+    cfg: {mmrotate: {size: s, name: rtmdet_r_s}}
+  - id: cfar                       # classical baseline (tuned on val tiles if `train` given)
+    engine: cfar
+    weights: runs/obb/cfar/params.json
+    train: {}
+
+tasks:
+  accuracy:
+    target_spacings: [0.15, 0.25, 0.35]
+    limit: null                    # e.g. 30 for a quick run
+    sources: null                  # e.g. [MSTAR] to score one sensor only
+  robustness:
+    target_spacing: 0.25
+    scenarios: [clean, moving_light, moving_heavy, sidelobes_rect, rfi_narrow, rfi_broad, ambiguity, noise]
+    limit: null
+  speed:
+    target_spacing: 0.25
+    batch_sizes: [1, 8]
+    warmup: 5
+    iters: 30
+    scene_px: 4096                 # end-to-end large-scene timing (tiling + inference + merge)

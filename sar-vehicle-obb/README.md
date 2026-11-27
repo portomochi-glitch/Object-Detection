@@ -1,7 +1,17 @@
 # sar-vehicle-obb (`sarvd`)
 
-Oriented-bounding-box (OBB) detection of **land vehicles in SAR imagery**, built on Ultralytics YOLO-OBB
-(YOLO26 / YOLO11). Every step takes pixel spacing into account: the models are trained at several pixel
+Oriented-bounding-box (OBB) detection of **land vehicles in SAR imagery**, with several interchangeable
+detector frameworks behind one interface:
+
+| engine | model | licence |
+|---|---|---|
+| `ultralytics` | YOLO26 / YOLO11-OBB | AGPL-3.0 (Enterprise licence available) |
+| `native` | sarvd RotCenterNet (ResNet or **your foundation model** backbone) | your own code |
+| `mmrotate` | Rotated RTMDet (tiny/s/m/l) | Apache-2.0 |
+| `cfar` | classical CA-CFAR baseline | your own code |
+
+`sarvd bench` compares them on accuracy, robustness and speed; everything runs and retrains **offline**
+(see [docs/frameworks.md](docs/frameworks.md)). Every step takes pixel spacing into account: the models are trained at several pixel
 spacings and tested at a spacing you choose. Large scenes are tiled at 512 px with overlap and the tiles are
 merged with rotated NMS. Evaluation is DOTA-style on full images. Also included: complex → TIFF conversion,
 a pluggable foundation-model backbone, SAR-specific augmentation and SAR artifact robustness studies.
@@ -20,7 +30,7 @@ Models export to ONNX / TensorRT for Jetson.
 git clone <your-remote>/sar-vehicle-obb.git && cd sar-vehicle-obb
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[all]"           # core + rasterio, sarpy, gdown, pytest
-pytest -q                         # 18 unit tests
+pytest -q                         # unit tests
 ```
 GPU training: install the CUDA build of PyTorch first (pytorch.org). Docker: `docker/Dockerfile`
 (x86 GPU) and `docker/Dockerfile.jetson`.
@@ -34,6 +44,13 @@ sarvd eval -w runs/obb/sived_ms/weights/best.pt --target-spacing 0.15 0.25 0.35 
 sarvd predict -w best.pt scene.tif --pixel-spacing 0.3 --target-spacing 0.25 --out runs/predict
 sarvd robustness -w best.pt --target-spacing 0.25                                 # SAR-artifact study
 sarvd export -w best.pt --format engine --half --batch 8                          # on the Jetson
+
+# other engines + comparison
+sarvd train --engine native                     # own-code rotated CenterNet (ResNet18 default)
+sarvd train --engine mmrotate -o mmrotate.size=s  # Apache-2.0 Rotated RTMDet
+sarvd train --engine cfar                       # tune classical CFAR thresholds
+sarvd bench -c configs/bench.yaml               # accuracy / robustness / speed table + plot
+sarvd licenses                                  # licence table
 ```
 
 ## How your requirements map to the repo
@@ -47,6 +64,7 @@ sarvd export -w best.pt --format engine --half --batch 8                        
 | 6 | Artifacts: movers, sidelobes, RFI | `sarvd artifacts` / `sarvd robustness`; offline training aug — `docs/artifacts.md` |
 | + | Own foundation-model backbone | `backbone:` config, `configs/fm_example.yaml` — `docs/training.md` |
 | + | Augmentation (scale, rotation, SAR-specific) | `train.hyp` + `sar_aug` — `docs/training.md` |
+| + | Framework comparison, offline, licensing | `sarvd bench`, `scripts/offline_bundle.sh`, `docs/frameworks.md` |
 
 ## Outputs
 * `predict`: `<stem>.txt` (DOTA polygons + score), `<stem>.geojson` (map coordinates if georeferenced),
@@ -59,14 +77,15 @@ sarvd export -w best.pt --format engine --half --batch 8                        
 ```
 configs/        default.yaml (everything), artifacts.yaml (scenarios), fm_example.yaml
 src/sarvd/      io, tiling, geometry (rotated IoU/NMS), labels, prepare, train, augment, predict,
-                evaluate, robustness, artifacts, convert, cli, datasets/{sived,dota}, models/{fm_backbone,examples}
+                evaluate, robustness, artifacts, convert, bench, offline, cli, datasets/{sived,dota},
+                engines/{ultralytics,native,mmrotate,cfar}, models/{fm_backbone,examples}
 docs/           datasets, conversion, training (augmentation + FM backbone), artifacts, jetson
 docker/ scripts/ tests/
 ```
 
 ## Notes and caveats
-* **Licence:** Ultralytics is AGPL-3.0. Internal R&D use is fine. If you distribute or serve a closed product
-  built on it, you need either AGPL compliance or an Ultralytics Enterprise licence. Add your own LICENSE for this repo.
+* **Licence:** Ultralytics is AGPL-3.0 (see `sarvd licenses` and docs/frameworks.md). For a product without
+  licence fees use the `native` or `mmrotate` engine. Add your own LICENSE (MIT/Apache-2.0) for this repo.
 * SIVED's xml gives *resolution*; MSTAR chips are ~0.202 m/px (see `docs/datasets.md`), configured in `spacing_by_source`.
 * uint8 imagery is used as-is. Float, uint16 and complex inputs are mapped to uint8 with a dB percentile stretch
   (`normalize`). Keep the remap consistent between training and deployment data.
