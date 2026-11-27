@@ -94,9 +94,30 @@ class CfarEngine(Engine):
 
     # ------------------------------------------------------------------ "training"
     def train(self, cfg, data_yaml, grid: dict | None = None, max_tiles: int = 200, out: str | None = None,
-              spacing: float | None = None, **overrides) -> Path:
-        """Grid-search CFAR parameters on validation tiles (maximise AP50)."""
+              spacing: float | None = None, resume: str | bool | None = "auto", init_from: str | None = None,
+              **overrides) -> Path:
+        """Grid-search CFAR parameters on validation tiles (maximise AP50).
+        Every evaluated combination is appended to ``params.progress.jsonl``; a restarted search skips them."""
         import yaml
+
+        from ..resume import check_mode
+
+        mode = check_mode("force" if resume is True else resume)
+        out = Path(out or Path(cfg["train"].get("project", "runs/obb")) / "cfar" / "params.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        progress = out.with_suffix(".progress.jsonl")
+        if mode == "fresh":
+            progress.unlink(missing_ok=True)
+        elif out.exists() and not progress.exists():
+            print(f"[resume] CFAR search already finished -> {out} (use --resume fresh to redo)")
+            return out
+        done = {}
+        if progress.exists():
+            for line in progress.read_text().splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    done[json.dumps(r["combo"], sort_keys=True)] = r
+            print(f"[resume] CFAR: {len(done)} combinations already evaluated")
 
         from ..evaluate import evaluate
         from ..labels import Objects
@@ -121,23 +142,31 @@ class CfarEngine(Engine):
                                   np.zeros(len(polys), bool))
             sps.append(_spacing_from_name(f.name, spacing))
         grid = grid or {"k_db": [4, 5, 6, 8], "close_m": [0.4, 0.8], "guard_m": [6.0, 10.0], "train_m": [24.0, 40.0]}
-        self.load(None)
+        self.load(init_from if init_from and str(init_from).endswith(".json") else None)
+        base_p = dict(self.p)
         best, best_p = -1.0, None
         keys = list(grid)
+        for r in done.values():
+            if r["ap"] > best:
+                best, best_p = r["ap"], {**base_p, **r["combo"]}
         for combo in itertools.product(*[grid[k] for k in keys]):
-            self.p.update(dict(zip(keys, combo)))
+            cdict = dict(zip(keys, combo))
+            if json.dumps(cdict, sort_keys=True) in done:
+                continue
+            self.p = {**base_p, **cdict}
             dets = {}
             for k, (t, sp) in enumerate(zip(tiles, sps)):
                 self.spacing = sp
                 P, S, C = self._detect(t, 0.01)
                 dets[str(k)] = Objects(P, ["vehicle"] * len(P), np.zeros(len(P), bool), S)
             ap = evaluate(dets, gts, ["vehicle"])["mAP"]
-            print(f"[cfar] {dict(zip(keys, combo))} -> AP50 {ap:.3f}")
+            print(f"[cfar] {cdict} -> AP50 {ap:.3f}")
+            with open(progress, "a") as f:
+                f.write(json.dumps({"combo": cdict, "ap": ap}) + "\n")
             if ap > best:
                 best, best_p = ap, dict(self.p)
-        out = Path(out or Path(cfg["train"].get("project", "runs/obb")) / "cfar" / "params.json")
-        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps({"engine": "cfar", "params": best_p, "val_AP50_tiles": best}, indent=1))
+        progress.unlink(missing_ok=True)
         self.p = best_p
         print(f"[cfar] best tile AP50 {best:.3f} -> {out}")
         return out

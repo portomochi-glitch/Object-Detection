@@ -57,6 +57,24 @@ Requirements: forward returns (B,C,H,W) map(s) or (B,N,C) tokens; your module mu
 need position embeddings that work at 512² (interpolate them in your factory if pre-trained at 224²).
 Multi-GPU (DDP) works: the spec is passed to worker processes through environment variables.
 
+## Resuming and continuing training (all engines)
+Training state is checkpointed every epoch (written atomically, so a hard stop never corrupts it).
+Re-running the same `sarvd train` command after an interruption **continues from the last saved epoch**.
+
+| command | behaviour |
+|---|---|
+| `sarvd train ...` (= `--resume auto`) | unfinished run → continue; finished run → skip and return its best weights; no run → start |
+| `--resume force` | must continue an unfinished run (error otherwise) |
+| `--resume fresh` | move the old run to `<name>_old_<timestamp>` and start over |
+| `--init-from path/to/best.pt` | **new** run warm-started from earlier weights (train longer with a new schedule, add data, change hyper-parameters) |
+
+Per engine: Ultralytics resumes optimizer/EMA/epoch from `last.pt` (or `best.pt`); native saves model, optimizer,
+LR schedule, AMP scaler, RNG, log and best score in `last.pt`; MMRotate checkpoints every epoch and uses
+MMEngine auto-resume (`last_checkpoint`); CFAR records each evaluated grid point and skips them on restart.
+`sarvd bench` continues an interrupted comparison in the same results folder (skips engines already
+benchmarked); `--fresh` starts a new folder. Resuming keeps the original epochs/schedule; to train longer,
+use `--init-from` with a higher `epochs`.
+
 ## Retrain / evaluate loop
 ```bash
 sarvd prepare -o gsd.train_spacings=[0.2,0.3,0.5]        # rebuild data

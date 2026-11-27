@@ -78,7 +78,10 @@ def main(argv=None):
     p.add_argument("--epochs", type=int)
     p.add_argument("--batch", type=int)
     p.add_argument("--device", default=None)
-    p.add_argument("--resume", action="store_true")
+    p.add_argument("--resume", default="auto", choices=["auto", "force", "fresh"],
+                   help="auto: continue an unfinished run, skip a finished one (default); "
+                        "force: must continue; fresh: archive the old run and start over")
+    p.add_argument("--init-from", default=None, help="start a NEW run warm-started from these weights")
 
     def det_args(p):
         p.add_argument("-w", "--weights", default=None, help=".pt / .onnx / .engine / .pth / cfar .json")
@@ -149,6 +152,7 @@ def main(argv=None):
     p.add_argument("-c", "--config", default="configs/bench.yaml")
     p.add_argument("--only", nargs="*", default=None, help="engine ids to run")
     p.add_argument("--no-train", action="store_true", help="skip engines without weights instead of training")
+    p.add_argument("--fresh", action="store_true", help="new results folder instead of continuing an interrupted bench")
 
     sub.add_parser("licenses", help="licence table of the engines")
 
@@ -167,7 +171,7 @@ def main(argv=None):
     if args.cmd == "bench":
         from .bench import run_bench
 
-        run_bench(args.config, args.only, False if args.no_train else None)
+        run_bench(args.config, args.only, False if args.no_train else None, fresh=args.fresh)
         return
 
     if args.cmd == "download":
@@ -236,9 +240,10 @@ def main(argv=None):
 
         name = args.engine or cfg.get("engine", "ultralytics")
         data = args.data or str(Path(cfg["data"]["root"]) / "dataset.yaml")
-        ov = dict(epochs=args.epochs, batch=args.batch, device=args.device)
+        ov = dict(epochs=args.epochs, batch=args.batch, device=args.device, resume=args.resume,
+                  init_from=args.init_from)
         if name == "ultralytics":
-            ov.update(model=args.model, resume=args.resume or None)
+            ov.update(model=args.model)
         get_engine(name, cfg).train(cfg, data, **ov)
     elif args.cmd == "predict":
         from .io import list_images

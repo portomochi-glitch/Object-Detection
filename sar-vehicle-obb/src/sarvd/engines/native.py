@@ -312,9 +312,15 @@ class NativeEngine(Engine):
         return decode(*outs, conf=conf)
 
     # --------------------------------------------------------------- train
-    def train(self, cfg, data_yaml, **overrides) -> Path:
+    def train(self, cfg, data_yaml, resume: str | bool | None = "auto", init_from: str | None = None,
+              **overrides) -> Path:
+        """Train RotCenterNet. ``resume``: auto | force | fresh (see sarvd.resume);
+        ``init_from``: warm-start a new run from earlier native weights."""
         import yaml
 
+        from ..resume import archive_run, atomic_save, check_mode
+
+        mode = check_mode("force" if resume is True else resume)
         ncfg = dict(cfg.get("native", {}))
         ncfg.update({k: v for k, v in overrides.items() if v is not None})
         d = yaml.safe_load(Path(data_yaml).read_text())
@@ -326,32 +332,71 @@ class NativeEngine(Engine):
             device = torch.device(f"cuda:{dev}") if torch.cuda.is_available() else torch.device("cpu")
         else:
             device = torch.device(dev)
+        out_dir = Path(ncfg.get("project", "runs/native")) / ncfg.get("name", "train")
+        wdir = out_dir / "weights"
+
+        # ------------------------------------------------------------ resume / skip
+        state = None
+        if mode != "fresh" and not init_from and (wdir / "last.pt").exists():
+            try:
+                state = torch.load(wdir / "last.pt", map_location="cpu", weights_only=False)
+            except Exception as e:  # noqa: BLE001 - should not happen thanks to atomic saves
+                print(f"[resume] {wdir / 'last.pt'} unreadable ({e})")
+            if state is not None and (state.get("finished") or "optimizer" not in state):
+                if (wdir / "best.pt").exists():
+                    print(f"[resume] {out_dir.name} already finished -> {wdir / 'best.pt'}\n"
+                          "         use --resume fresh to retrain, or --init-from to continue in a new run")
+                    return wdir / "best.pt"
+                state = None
+        if mode == "force" and state is None:
+            raise FileNotFoundError(f"--resume force: no unfinished native checkpoint in {wdir}")
+        if state is None and out_dir.exists():
+            archive_run(out_dir)
+
         fm = cfg.get("backbone") if (ncfg.get("backbone") == "fm" and (cfg.get("backbone") or {}).get("factory")) else None
-        arch = dict(nc=nc, backbone=ncfg.get("backbone", "resnet18") if not fm else "fm",
-                    backbone_weights=ncfg.get("backbone_weights"), fm_spec=fm,
-                    neck_ch=ncfg.get("neck_ch", 128), head_ch=ncfg.get("head_ch", 64), in_chans=ncfg.get("in_chans", 1))
+        arch = state["arch"] if state else dict(
+            nc=nc, backbone=ncfg.get("backbone", "resnet18") if not fm else "fm",
+            backbone_weights=None if init_from else ncfg.get("backbone_weights"), fm_spec=fm,
+            neck_ch=ncfg.get("neck_ch", 128), head_ch=ncfg.get("head_ch", 64), in_chans=ncfg.get("in_chans", 1))
+        if state:
+            arch = dict(arch, backbone_weights=None)  # weights come from the checkpoint
         model = self.build(arch).to(device)
+        if init_from:
+            src = torch.load(init_from, map_location="cpu", weights_only=False)
+            sd, own = src.get("state_dict", src), model.state_dict()
+            ok = {k: v for k, v in sd.items() if k in own and own[k].shape == v.shape}
+            model.load_state_dict(ok, strict=False)
+            print(f"[init] {len(ok)}/{len(own)} tensors loaded from {init_from}")
         if fm and (cfg.get("backbone") or {}).get("freeze"):
             for p_ in model.backbone.parameters():
                 p_.requires_grad = False
-        out_dir = Path(ncfg.get("project", "runs/native")) / ncfg.get("name", "train")
-        (out_dir / "weights").mkdir(parents=True, exist_ok=True)
+        wdir.mkdir(parents=True, exist_ok=True)
         tr = ObbTileDataset(root / d["train"], nc, augment=True, sar_aug=cfg.get("sar_aug"))
         va = ObbTileDataset(root / d["val"], nc, augment=False)
         bs, workers = int(ncfg.get("batch", 16)), int(ncfg.get("workers", 4))
         dl = torch.utils.data.DataLoader(tr, bs, shuffle=True, num_workers=workers, drop_last=len(tr) > bs,
                                          pin_memory=device.type == "cuda", persistent_workers=workers > 0)
-        epochs = int(ncfg.get("epochs", 120))
+        epochs = int(state["epochs"]) if state else int(ncfg.get("epochs", 120))
         params = [p_ for p_ in model.parameters() if p_.requires_grad]
         opt = torch.optim.AdamW(params, lr=float(ncfg.get("lr", 1e-3)), weight_decay=float(ncfg.get("weight_decay", 1e-4)))
-        steps = max(1, epochs * len(dl))
-        warm = min(500, steps // 10 + 1)
+        steps = int(state["steps"]) if state else max(1, epochs * len(dl))
+        warm = int(state["warm"]) if state else min(500, steps // 10 + 1)
         sched = torch.optim.lr_scheduler.LambdaLR(
-            opt, lambda s: (s + 1) / warm if s < warm else 0.5 * (1 + math.cos(math.pi * (s - warm) / max(1, steps - warm))))
+            opt, lambda s: (s + 1) / warm if s < warm else 0.5 * (1 + math.cos(math.pi * min(1.0, (s - warm) / max(1, steps - warm)))))
         scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda")
-        best, log = -1.0, []
+        best, log, start = -1.0, [], 1
+        if state:
+            model.load_state_dict(state["state_dict"])
+            opt.load_state_dict(state["optimizer"])
+            sched.load_state_dict(state["scheduler"])
+            if state.get("scaler"):
+                scaler.load_state_dict(state["scaler"])
+            best, log, start = state["best"], state["log"], state["epoch"] + 1
+            torch.set_rng_state(state["rng"]["torch"])
+            np.random.set_state(state["rng"]["numpy"])
+            print(f"[resume] continuing {out_dir.name}: {state['epoch']}/{epochs} epochs done, best tile AP50 {best:.3f}")
         val_every = int(ncfg.get("val_every", 5))
-        for ep in range(1, epochs + 1):
+        for ep in range(start, epochs + 1):
             model.train()
             t0, agg = time.time(), {}
             for x, hm, reg, mask in dl:
@@ -371,22 +416,26 @@ class NativeEngine(Engine):
                 for k, v in parts.items():
                     agg[k] = agg.get(k, 0) + v / len(dl)
             row = {"epoch": ep, "time_s": round(time.time() - t0, 1), **{k: round(v, 4) for k, v in agg.items()}}
+            weights = {"sarvd_engine": "native", "arch": arch, "state_dict": model.state_dict(), "classes": classes,
+                       "epoch": ep}
             if ep % val_every == 0 or ep == epochs:
                 row["val_AP50"] = self._val(model, va, device, classes)
-                ck = {"sarvd_engine": "native", "arch": arch, "state_dict": model.state_dict(), "classes": classes,
-                      "epoch": ep, "val_AP50": row["val_AP50"]}
-                torch.save(ck, out_dir / "weights" / "last.pt")
                 if row["val_AP50"] > best:
                     best = row["val_AP50"]
-                    torch.save(ck, out_dir / "weights" / "best.pt")
+                    atomic_save({**weights, "val_AP50": best}, wdir / "best.pt")
             log.append(row)
+            # full training state every epoch -> a cut session loses at most one epoch
+            atomic_save({**weights, "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
+                         "scaler": scaler.state_dict(), "best": best, "log": log, "epochs": epochs, "steps": steps,
+                         "warm": warm, "finished": ep == epochs,
+                         "rng": {"torch": torch.get_rng_state(), "numpy": np.random.get_state()}}, wdir / "last.pt")
             print(f"[native] {row}")
             with open(out_dir / "results.csv", "w", newline="") as f:
                 wr = csv.DictWriter(f, sorted({k for r in log for k in r}, key=lambda k: (k != "epoch", k)))
                 wr.writeheader()
                 wr.writerows(log)
-        print(f"[native] best tile AP50 {best:.3f} -> {out_dir / 'weights' / 'best.pt'}")
-        return out_dir / "weights" / "best.pt"
+        print(f"[native] best tile AP50 {best:.3f} -> {wdir / 'best.pt'}")
+        return wdir / "best.pt"
 
     @torch.no_grad()
     def _val(self, model, ds, device, classes, max_tiles=400) -> float:

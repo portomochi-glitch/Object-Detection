@@ -122,18 +122,31 @@ def _plot(rows: list[dict], x: str, y: str, path: Path) -> None:
     plt.close(fig)
 
 
-def run_bench(bench_path: str | Path, only: list[str] | None = None, train_missing: bool | None = None) -> Path:
+def run_bench(bench_path: str | Path, only: list[str] | None = None, train_missing: bool | None = None,
+              fresh: bool = False) -> Path:
+    """Unless ``fresh``, an interrupted bench (latest results folder without a DONE marker) is
+    continued in place: engines already in its summary.json are skipped; training resumes too."""
     b = yaml.safe_load(Path(bench_path).read_text())
     base_cfg = load_config(b.get("config"))
-    out = Path(b.get("out", "runs/bench")) / datetime.now().strftime("%Y%m%d-%H%M%S")
+    base_out = Path(b.get("out", "runs/bench"))
+    prev = sorted(p for p in base_out.glob("2*") if p.is_dir()) if base_out.exists() else []
+    if prev and not fresh and not (prev[-1] / "DONE").exists():
+        out = prev[-1]
+        print(f"[bench] continuing interrupted bench in {out}")
+    else:
+        out = base_out / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
     tasks = b.get("tasks", {})
     data_yaml = b.get("data_yaml") or str(Path(base_cfg["data"]["root"]) / "dataset.yaml")
     train_missing = b.get("train_missing", True) if train_missing is None else train_missing
-    rows = []
+    rows = json.loads((out / "summary.json").read_text()) if (out / "summary.json").exists() else []
+    finished_ids = {r["id"] for r in rows}
     lic = licenses()
     for e in b["engines"]:
         if only and e["id"] not in only:
+            continue
+        if e["id"] in finished_ids:
+            print(f"[bench] {e['id']} already benchmarked in {out.name}, skipping")
             continue
         eid, ename = e["id"], e["engine"]
         cfg = deep_update(base_cfg, e.get("cfg", {}))
@@ -196,6 +209,8 @@ def run_bench(bench_path: str | Path, only: list[str] | None = None, train_missi
     if acc_keys and spd_keys:
         _plot(rows_full, spd_keys[-1], acc_keys[0], out / "speed_vs_accuracy.png")
     (out / "licences.md").write_text(licences_markdown())
+    if not only:
+        (out / "DONE").write_text(datetime.now().isoformat())
     print(f"[bench] results -> {out}")
     return out
 

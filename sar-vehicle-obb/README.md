@@ -57,6 +57,8 @@ sarvd train --engine cfar                       # tune classical CFAR thresholds
 sarvd bench -c configs/bench.yaml               # accuracy / robustness / speed table + plot
 sarvd licenses                                  # licence table
 ```
+Interrupted? Re-run the same command: training resumes from the last epoch (`--resume fresh` to restart,
+`--init-from best.pt` to warm-start a new run); `sarvd bench` continues where it stopped.
 
 ## How your requirements map to the repo
 | # | Requirement | Where |

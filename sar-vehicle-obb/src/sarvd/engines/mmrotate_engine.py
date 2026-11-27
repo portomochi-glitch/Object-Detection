@@ -178,8 +178,9 @@ def build_config(cfg: dict, dota_root: Path, classes: list[str], work_dir: Path,
                               T_max=epochs - epochs // 2, by_epoch=True, convert_to_iter_based=True)],
         default_hooks=dict(timer=dict(type="IterTimerHook"), logger=dict(type="LoggerHook", interval=50),
                            param_scheduler=dict(type="ParamSchedulerHook"),
-                           checkpoint=dict(type="CheckpointHook", interval=int(mcfg.get("val_every", 6)),
-                                           max_keep_ckpts=2, save_best="dota/mAP", rule="greater"),
+                           # every epoch -> a cut session loses at most one epoch on resume
+                           checkpoint=dict(type="CheckpointHook", interval=int(mcfg.get("ckpt_every", 1)),
+                                           max_keep_ckpts=2, save_last=True, save_best="dota/mAP", rule="greater"),
                            sampler_seed=dict(type="DistSamplerSeedHook"), visualization=dict(type="mmdet.DetVisualizationHook")),
         env_cfg=dict(cudnn_benchmark=False, mp_cfg=dict(mp_start_method="fork", opencv_num_threads=0),
                      dist_cfg=dict(backend="nccl")),
@@ -257,30 +258,56 @@ class MMRotateEngine(Engine):
             out.append((xywhr_to_poly(b[k]), s[k].astype(np.float32), inst.labels.cpu().numpy()[k].astype(np.int64)))
         return out
 
-    def train(self, cfg, data_yaml, **overrides) -> Path:
+    def train(self, cfg, data_yaml, resume: str | bool | None = "auto", init_from: str | None = None,
+              **overrides) -> Path:
+        """``resume``: auto | force | fresh (see sarvd.resume); ``init_from``: warm-start a new run
+        (any MMRotate/MMDet checkpoint, e.g. DOTA-pretrained RTMDet-R)."""
         import yaml
         from mmengine.runner import Runner
         from mmrotate.utils import register_all_modules
 
+        from ..resume import archive_run, check_mode
+
+        mode = check_mode("force" if resume is True else resume)
         register_all_modules()
         _register_sar_transform()
         mcfg = dict(cfg.get("mmrotate", {}))
         mcfg.update({k: v for k, v in overrides.items() if v is not None})
         d = yaml.safe_load(Path(data_yaml).read_text())
         classes = [d["names"][k] for k in sorted(d["names"])] if isinstance(d["names"], dict) else list(d["names"])
-        dota_root = yolo_tiles_to_dota(data_yaml)
         work = Path(mcfg.get("project", "runs/mmrotate")) / mcfg.get("name", f"rtmdet_r_{mcfg.get('size', 's')}")
+        dst = work / "weights" / "best.pth"
+        last_ptr = work / "last_checkpoint"
+        can_resume = last_ptr.exists() and Path(last_ptr.read_text().strip()).exists()
+        finished = (work / "FINISHED").exists()
+        if mode != "fresh" and not init_from:
+            if finished and dst.exists():
+                print(f"[resume] {work.name} already finished -> {dst}\n"
+                      "         use --resume fresh to retrain, or --init-from to continue in a new run")
+                return dst
+            if mode == "force" and not can_resume:
+                raise FileNotFoundError(f"--resume force: no checkpoint to resume in {work}")
+        else:
+            can_resume = False
+        if not can_resume and work.exists():
+            archive_run(work)
+
+        dota_root = yolo_tiles_to_dota(data_yaml)
+        if init_from:
+            mcfg["load_from"] = init_from
         conf = build_config(cfg, dota_root, classes, work, mcfg)
+        if can_resume:
+            conf.resume, conf.load_from = True, None  # mmengine picks up work_dir/last_checkpoint
+            print(f"[resume] continuing {work.name} from {Path(last_ptr.read_text().strip()).name}")
         if not _cuda():
             conf.optim_wrapper.type = "OptimWrapper"
         runner = Runner.from_cfg(conf)
         runner.train()
         best = sorted(work.glob("best_*.pth")) or sorted(work.glob("epoch_*.pth"))
-        out_dir = work / "weights"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        dst = out_dir / "best.pth"
+        dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(best[-1], dst)
         conf.dump(str(dst.with_suffix(".py")))
+        (work / "FINISHED").write_text(best[-1].name)
         print(f"[mmrotate] best -> {dst}")
         return dst
 
