@@ -1,0 +1,14 @@
+# Always store and check out text files with LF, even on Windows (core.autocrlf=true):
+# this folder is synced via Google Drive and run on Linux (Colab, Jetson).
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.ipynb text eol=lf
+*.png binary
+*.jpg binary
+*.tif binary
+*.tiff binary
+*.pt binary
+*.onnx binary
+*.zip binary
+*.bundle binary

@@ -27,7 +27,7 @@ Models export to ONNX / TensorRT for Jetson.
 
 ## Install
 ```bash
-git clone <your-remote>/sar-vehicle-obb.git && cd sar-vehicle-obb
+git clone <your-remote>/Object-Detection.git && cd Object-Detection/sar-vehicle-obb
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[all]"           # core + rasterio, sarpy, gdown, pytest
 pytest -q                         # unit tests
