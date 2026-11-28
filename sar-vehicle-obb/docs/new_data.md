@@ -1,0 +1,82 @@
+# Your own SAR data: make it look like the training data
+
+A detector trained on SIVED has learnt three things besides "what a vehicle looks like":
+
+1. **size in pixels** - a 4.5 m car is 18 px at 0.25 m/px; it was trained at 0.1-0.5 m/px;
+2. **texture** - how many pixels one resolution cell spans, how strong the speckle is, how bright scatterers spread
+   (sidelobes);
+3. **contrast** - how SAR amplitude was mapped to the uint8 grey levels it sees.
+
+New data differs in all three. `scripts/harmonize_sar.py` (code and full explanation: `src/sarvd/harmonize.py`)
+measures SIVED, measures your data, converts your data and reports how close the result is, **without labels**.
+
+```bash
+python scripts/harmonize_sar.py reference data/raw/SIVED          # once -> configs/harmonize/sived_reference.json
+python scripts/harmonize_sar.py selftest  data/raw/SIVED          # proves the procedure (known answer)
+python scripts/harmonize_sar.py harmonize my_scenes/ --out my_scenes_h --ground --sived data/raw/SIVED
+sarvd predict -w best.pt -i my_scenes_h --target-spacing <spacing printed by harmonize>
+```
+`configs/harmonize/sived_reference.json` is committed, so `reference` is only needed if you change SIVED or the
+training spacings. Inputs: SICD / NITF / sarpy-readable complex products, complex or float GeoTIFF, `.npy`,
+or uint8 PNG/JPG; pixel spacing from metadata, a sidecar `<file>.json` (`pixel_spacing_row`, `pixel_spacing_col`)
+or `--pixel-spacing ROW[,COL]`.
+
+## What `harmonize` does, step by step
+
+| step | what | why |
+|---|---|---|
+| 1 spacing | read the true ground pixel spacing; `--ground` projects SICD slant range to ground range (÷ cos graze) | vehicle size in metres must be right; slant-range spacing makes vehicles look short in range |
+| 2 sidelobes (complex only) | measure the spectral weighting along range and azimuth (edge/centre power of the occupied band: ~1 unweighted, ~0.2 Taylor, ~0.07 Hamming); if flatter than Taylor, divide the measured profile out and apply a Taylor (n̄=4, -35 dB) window | unweighted processing gives -13 dB '+' sidelobes around every vehicle; weighting removes them **before** detection, which beats any augmentation. `--apodize none` to keep them, `always` to force |
+| 3 detect + dB | \|s\| → 20·log10 | SAR speckle is multiplicative; in dB it is additive with a constant spread, so one contrast window suits every scene |
+| 4 contrast | **anchored dB window** `u8 = 255·clip((dB − anchor + a)/(a + b), 0, 1)^γ`; anchor = median dB per file (`--anchor image`, default) or over all files (`dataset`); (a, b, γ) fitted so the uint8 quantiles **at the detector spacing** match SIVED | see "Contrast" below |
+| 5 detector spacing | for every training spacing that needs ≤ 2× upsampling, compare speckle std and autocorrelation width with SIVED at that spacing; pick the best (or `--target-spacing`) | the detector works at any trained spacing; choosing the one where your texture matches SIVED's closes the resolution/oversampling gap the spacing alone does not show |
+| 6 write | `<stem>.png` (uint8, native grid) + `<stem>.png.json` (true spacing, chosen detector spacing, parameters), previews at the detector spacing, `harmonize_report.{json,png}` | `sarvd predict/eval` then resample exactly like the training data (uint8, INTER_AREA) |
+
+## Contrast: which stretch for complex / unseen data?
+
+Use the **anchored dB (log) window** - what the script fits. Reasons:
+
+* **log, not linear / sqrt:** amplitude spans 50-70 dB; linear or square-root stretches either crush clutter to
+  black or saturate every vehicle, and their result depends on the brightest pixel in the scene;
+* **fixed width (a + b dB), not per-image percentiles:** a percentile stretch moves with scene content - a few
+  corner reflectors, a lake or a big car park change the window and with it the vehicles' grey level. A fixed dB
+  width keeps radar cross-section ratios (vehicle vs clutter) the same in every scene;
+* **anchored at the median:** removes the unknown calibration / gain of a new sensor; SIVED chips have a nearly
+  constant clipped fraction (~1.7 % black, 1-2 % white) but very different median brightness, i.e. SIVED was
+  stretched once per scene - per-file anchoring of full scenes reproduces that;
+* **not histogram equalisation / CLAHE:** they destroy radiometry, amplify speckle in dark scenes and the detector
+  never saw such images;
+* for complex data always detect first (\|s\|), never stretch real/imaginary parts; apodize (step 2) before detecting.
+
+The fit needs a **representative batch** (≥ 10 scenes with a SIVED-like mix of clutter, buildings and vehicles):
+quantile matching assumes similar scene content. Pick the closest SIVED sub-collection with `--ref-sensor`
+(FARAD / MiniSAR airborne ≈ 0.1 m, MSTAR-in-clutter ≈ 0.2 m). For later single images reuse the fit:
+`--params-from my_scenes_h/harmonize_report.json` (same spacing and window, no re-fit).
+
+## How to know you did it right
+
+The script prints and saves (`harmonize_report.json`, `harmonize_report.png`):
+
+| check | meaning | good | if bad |
+|---|---|---|---|
+| quantile MAE, histogram W1 / KS | uint8 distribution vs SIVED at the detector spacing; Q-Q plot on the diagonal | ≤ 6 grey levels | wrong `--kind` (complex/amplitude/dB/display), nodata not zero, unrepresentative batch → `--ref-sensor`, more scenes |
+| speckle std ratio | strength of speckle in homogeneous clutter | 0.8-1.25 | fewer looks than SIVED → coarser detector spacing; or wrong spacing metadata |
+| ACF width ratio | pixels per resolution cell (oversampling / smoothing) | 0.8-1.25 | > 1 smoother → coarser spacing; < 1 sharper / aliased → check spacing metadata |
+| vehicle length (`--labels` or `--weights`) | median vehicle length in metres vs SIVED (≈ 4.5 m) | 0.85-1.18 | the pixel spacing is wrong (slant vs ground!) - fix this first, everything else depends on it |
+
+Then, in this order:
+1. **Look**: the report shows your previews next to SIVED tiles at the same spacing (`--sived`). Vehicles should be
+   about the same size and brightness, clutter equally grainy.
+2. **Label-free size check**: `--weights best.pt` measures confident detections in metres; a median far from
+   4-5 m means wrong spacing or a detector that does not fire properly.
+3. **With a few labels** (even 20-50 vehicles, in DOTA format): `--labels` for the size check, then
+   `sarvd eval` at the chosen spacing and one step finer / coarser. The chosen spacing should be at or near the
+   best. Tune on these labelled images only and evaluate on others - never tune and report on the same images.
+4. **Robustness**: `sarvd robustness -w best.pt --scenarios clean sidelobes_self aliasing ambiguity ...` shows how much
+   the remaining sidelobes / aliasing cost; if a lot, train with `configs/colab_scene_robust.yaml`
+   (see `docs/artifacts.md`).
+
+`selftest` proves the machinery on data with a known answer: SIVED test images are turned into a fake sensor
+(unknown dB scale and gain, complex with random phase) and harmonised back (mean error ≈ 2 grey levels,
+correlation 1.00), and a point target processed without weighting is detected as such and brought from -13.9 dB
+to -35.6 dB peak sidelobes, while weighted data is left alone.

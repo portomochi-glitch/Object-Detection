@@ -36,6 +36,12 @@ Implemented effects (each a function ``f(cx, objs, rng, **params) -> (cx, objs)`
     AASR (e.g. -20 dB) - bright targets create false "vehicles".
 ``thermal_noise``
     Additive complex Gaussian noise at a given clutter-to-noise ratio (NESZ change).
+``self_sidelobes``
+    Detected-data analogue of ``reweight``: every bright scatterer already in the scene
+    (vehicles included) gets range/azimuth sidelobes at a chosen PSLR, as if the data had
+    been processed with weaker (or no) spectral weighting.
+``resample_alias``
+    Aliasing from decimation without an anti-alias filter (jagged edges, speckle moire).
 
 Axis convention: ``azimuth_axis`` = 1 means azimuth runs along image columns (x) and
 range along rows (y).  SICD arrays read by sarpy have rows = range, cols = azimuth.
@@ -300,6 +306,111 @@ def thermal_noise(cx, objs, rng, cnr_db=(0, 10), **_):
     return (cx + n).astype(np.complex64), objs
 
 
+# ----------------------------------------------------------------------------- self-sidelobes / aliasing
+def psf_1d(oversample: float, half_len: int = 48, window: str = "rect") -> tuple[np.ndarray, np.ndarray]:
+    """1-D impulse response sampled at ``oversample`` px per resolution cell, peak 1.
+
+    Returns ``(h, core)``: ``core`` equals ``h`` inside the first nulls (the mainlobe) and 0 outside,
+    so ``h - core`` is the sidelobe part only.
+    """
+    n_fft = 4096
+    h = np.fft.fftshift(np.real(np.fft.ifft(_spectral_window(n_fft, 1.0 / max(oversample, 1.0), window))))
+    c = n_fft // 2
+    h = h[c - half_len:c + half_len + 1]
+    h = h / h[half_len]
+    a = np.abs(h)
+    i = j = half_len
+    while i + 1 < len(a) and a[i + 1] < a[i]:
+        i += 1
+    while j - 1 >= 0 and a[j - 1] < a[j]:
+        j -= 1
+    core = np.zeros_like(h)
+    core[j:i + 1] = h[j:i + 1]
+    return h.astype(np.float32), core.astype(np.float32)
+
+
+def _fft_conv(s: np.ndarray, k: np.ndarray) -> np.ndarray:
+    """Linear (non-circular) 2-D convolution of complex ``s`` with real kernel ``k``, same size as ``s``."""
+    h, w = s.shape
+    kh, kw = k.shape
+    fh, fw = cv2.getOptimalDFTSize(h + kh - 1), cv2.getOptimalDFTSize(w + kw - 1)
+
+    def dft(re, im=None):
+        z = np.zeros((fh, fw, 2), np.float32)
+        z[:re.shape[0], :re.shape[1], 0] = re
+        if im is not None:
+            z[:im.shape[0], :im.shape[1], 1] = im
+        return cv2.dft(z, flags=cv2.DFT_COMPLEX_OUTPUT)
+
+    o = cv2.idft(cv2.mulSpectrums(dft(s.real, s.imag), dft(k), 0), flags=cv2.DFT_SCALE | cv2.DFT_COMPLEX_OUTPUT)
+    o = o[kh // 2:kh // 2 + h, kw // 2:kw // 2 + w]
+    return (o[..., 0] + 1j * o[..., 1]).astype(np.complex64)
+
+
+def add_self_sidelobes(amp: np.ndarray, rng: np.random.Generator, pslr_db: float = -13.0, oversample: float = 1.5,
+                       thr_db: float = 20.0, axes: str = "both", half_len: int = 48, max_points: int = 400,
+                       window: str = "rect", local_win: int = 31) -> np.ndarray:
+    """Give the image's OWN bright scatterers (vehicles, edges, corners) range/azimuth sidelobes.
+
+    Detected imagery has already lost the sidelobes it would show under weaker spectral weighting.
+    This re-creates them: every local maximum ``thr_db`` above the LOCAL clutter level (mean dB in a
+    ``local_win`` window - only such points have visible sidelobes, plain speckle peaks do not) is a
+    point scatterer (at most ``max_points``, brightest first), and the sidelobe part (mainlobe removed)
+    of a separable impulse response with peak-sidelobe ratio ``pslr_db`` is added coherently (random
+    phases -> realistic interference).  ``axes``: both | range (along rows) | azimuth (along columns).
+    ``amp`` is linear amplitude (H, W).
+    """
+    a = amp.astype(np.float32)
+    h, w = a.shape
+    ldb = 20.0 * np.log10(np.maximum(a, 1e-12))
+    local = cv2.blur(ldb, (local_win, local_win))
+    peaks = (a >= cv2.dilate(a, np.ones((3, 3), np.uint8))) & (ldb - local > thr_db)
+    ys, xs = np.nonzero(peaks)
+    if len(ys) == 0:
+        return a
+    if len(ys) > max_points:
+        keep = np.argpartition(a[ys, xs], -max_points)[-max_points:]
+        ys, xs = ys[keep], xs[keep]
+    hk, core = psf_1d(oversample, half_len, window)
+    gain = 10 ** (pslr_db / 20) / (float(np.abs(hk - core).max()) + 1e-12)
+    hy = hk if axes in ("both", "range") else core
+    hx = hk if axes in ("both", "azimuth") else core
+    kernel = (np.outer(hy, hx) - np.outer(core, core)) * gain
+    pts = np.zeros((h, w), np.complex64)
+    pts[ys, xs] = a[ys, xs] * np.exp(1j * rng.uniform(-np.pi, np.pi, len(ys)))
+    bg = a * np.exp(1j * rng.uniform(-np.pi, np.pi, a.shape)).astype(np.complex64)
+    return np.abs(bg + _fft_conv(pts, kernel)).astype(np.float32)
+
+
+def alias_amp(amp: np.ndarray, factor: float = 2.0, up: str = "nearest") -> np.ndarray:
+    """Resampling aliasing: decimate WITHOUT an anti-alias filter, then interpolate back (jaggies, moire)."""
+    h, w = amp.shape
+    small = cv2.resize(amp, (max(1, int(round(w / factor))), max(1, int(round(h / factor)))),
+                       interpolation=cv2.INTER_NEAREST)
+    return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST if up == "nearest" else cv2.INTER_LINEAR)
+
+
+def self_sidelobes(cx, objs, rng, pslr_db=(-16, -11), oversample=(1.2, 2.0), thr_db=(18, 25), axes="both",
+                   half_len=48, azimuth_axis=1, **_):
+    """Scene-wide sidelobes from existing bright scatterers (detected data; for SLC use ``reweight``)."""
+    amp = np.abs(cx)
+    if azimuth_axis == 0:
+        amp = amp.T
+    ax = axes if isinstance(axes, str) else str(rng.choice(list(axes)))
+    out = add_self_sidelobes(amp, rng, _rand(rng, pslr_db), _rand(rng, oversample), _rand(rng, thr_db), ax,
+                             int(half_len))
+    if azimuth_axis == 0:
+        out = out.T
+    return (out * np.exp(1j * np.angle(cx))).astype(np.complex64), objs
+
+
+def resample_alias(cx, objs, rng, factor=(1.5, 2.5), up=("nearest", "linear"), **_):
+    """Aliasing from careless decimation (e.g. a product resampled without low-pass filtering)."""
+    mode = up if isinstance(up, str) else str(rng.choice(list(up)))
+    amp = alias_amp(np.abs(cx).astype(np.float32), _rand(rng, factor), mode)
+    return (amp * np.exp(1j * rng.uniform(-np.pi, np.pi, amp.shape))).astype(np.complex64), objs
+
+
 EFFECTS: dict[str, Callable] = {
     "moving_targets": moving_targets,
     "strong_scatterers": strong_scatterers,
@@ -307,6 +418,8 @@ EFFECTS: dict[str, Callable] = {
     "rfi": rfi,
     "azimuth_ambiguity": azimuth_ambiguity,
     "thermal_noise": thermal_noise,
+    "self_sidelobes": self_sidelobes,
+    "resample_alias": resample_alias,
 }
 
 

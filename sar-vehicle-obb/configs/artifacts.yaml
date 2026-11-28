@@ -22,6 +22,14 @@ scenarios:
     - {type: strong_scatterers, n: [2, 6], sir_db: [40, 55], window: taylor, bandwidth: 0.8, placement: near_targets}
   sidelobes_random:
     - {type: strong_scatterers, n: [4, 10], sir_db: [35, 50], window: rect, placement: random}
+  sidelobes_self:        # the scene's own scatterers (vehicles too) get sidelobes: weaker weighting than SIVED
+    - {type: self_sidelobes, pslr_db: [-16, -11], oversample: [1.2, 2.0], thr_db: [18, 25], axes: both}
+  sidelobes_self_heavy:  # unweighted processing (PSLR -13 dB), phase errors push it higher; more sources
+    - {type: self_sidelobes, pslr_db: [-13, -10], oversample: [1.5, 2.5], thr_db: [15, 20], axes: both}
+
+  # --- aliasing ---
+  aliasing:              # decimation without anti-alias filter (careless resampling / undersampled product)
+    - {type: resample_alias, factor: [1.5, 2.5], up: [nearest, linear]}
 
   # --- radio-frequency interference ---
   rfi_narrow:

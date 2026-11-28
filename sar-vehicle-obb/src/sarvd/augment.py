@@ -14,6 +14,13 @@ Augmentations (each with probability ``p``):
                       (coarser resolution at same pixel spacing, slight defocus)
   * ``noise_floor``   additive thermal noise (NESZ change), clutter-to-noise in dB
   * ``jpeg``          JPEG re-compression (SIVED is JPG; closes the domain gap to TIFF)
+  * ``sidelobes``     the image's own bright scatterers get range/azimuth sidelobes at a random
+                      PSLR (weaker spectral weighting than SIVED; see artifacts.add_self_sidelobes)
+  * ``ambiguity``     azimuth/range ambiguity ghosts (PRF aliasing): image copies shifted by a
+                      fraction of the tile at -22..-12 dB, added in intensity
+  * ``alias``         resampling aliasing: decimation without anti-alias filter, interpolated back
+
+The last three default to ``p: 0`` (off); configs/colab_scene_robust.yaml switches them on.
 
 Geometric augmentation (scale jitter, slight rotation, flips, mosaic) is handled by
 Ultralytics hyper-parameters - see ``train.hyp`` in configs/default.yaml.
@@ -25,6 +32,8 @@ import os
 
 import cv2
 import numpy as np
+
+from .artifacts import add_self_sidelobes, alias_amp
 
 ENV_KEY = "SARVD_SAR_AUG"
 
@@ -38,6 +47,10 @@ DEFAULTS = {
     "blur": {"p": 0.25, "sigma": [0.3, 1.2]},
     "noise_floor": {"p": 0.2, "cnr_db": [3.0, 15.0]},
     "jpeg": {"p": 0.2, "quality": [60, 95]},
+    "sidelobes": {"p": 0.0, "pslr_db": [-22.0, -11.0], "oversample": [1.2, 2.5], "thr_db": [18.0, 28.0],
+                  "axes": ["both", "range", "azimuth"]},
+    "ambiguity": {"p": 0.0, "aasr_db": [-22.0, -12.0], "offset_frac": [0.1, 0.4]},
+    "alias": {"p": 0.0, "factor": [1.5, 3.0]},
 }
 
 
@@ -60,6 +73,18 @@ class SarPhotometric:
         if self._on("speckle"):
             L = r.uniform(*c["speckle"]["looks"])
             db += 10.0 * np.log10(np.maximum(r.gamma(L, 1.0 / L, g.shape), 1e-6)).astype(np.float32)
+        if self._on("sidelobes"):
+            s = c["sidelobes"]
+            amp = add_self_sidelobes(np.power(10.0, db / 20.0).astype(np.float32), r, r.uniform(*s["pslr_db"]),
+                                     r.uniform(*s["oversample"]), r.uniform(*s["thr_db"]), str(r.choice(s["axes"])))
+            db = (20.0 * np.log10(np.maximum(amp, 1e-12))).astype(np.float32)
+        if self._on("ambiguity"):
+            s = c["ambiguity"]
+            axis = int(r.integers(2))
+            off = max(1, int(r.uniform(*s["offset_frac"]) * g.shape[axis]))
+            inten = np.power(10.0, db / 10.0)
+            inten = inten + 10 ** (r.uniform(*s["aasr_db"]) / 10) * (np.roll(inten, off, axis) + np.roll(inten, -off, axis))
+            db = (10.0 * np.log10(np.maximum(inten, 1e-12))).astype(np.float32)
         if self._on("noise_floor"):
             inten = np.power(10.0, db / 10.0)
             p_noise = np.median(inten) / 10 ** (r.uniform(*c["noise_floor"]["cnr_db"]) / 10)
@@ -74,6 +99,9 @@ class SarPhotometric:
                 sy = 0.01
             inten = cv2.GaussianBlur(np.power(10.0, db / 10.0), (0, 0), sigmaX=sx, sigmaY=sy)
             db = 10.0 * np.log10(np.maximum(inten, 1e-12))
+        if self._on("alias"):
+            f = r.uniform(*c["alias"]["factor"])
+            db = alias_amp(np.asarray(db, np.float32), f, "nearest" if r.random() < 0.5 else "linear")
         if self._on("contrast"):
             med = float(np.median(db))
             db = med + (db - med) * r.uniform(*c["contrast"]["range"])

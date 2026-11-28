@@ -28,12 +28,17 @@ share ground, two ways, each verified by the correlation (NCC) of the whole over
   vehicle patch (NCC ≥ 0.95) proposes a shift, kept if the background agrees (NCC ≥ 0.60). This catches the
   large shifts the scan misses (about 45 % of all pairs) and cuts with a different gain.
 
-Result: 394 overlapping pairs; shared area 3–96 % of a chip, median 40 %.
+An independent check (`scripts/sived_split_verify.py`: SIFT features + RANSAC transform for every image pair,
+verified by NCC; it recovers all pairs above) found **175 more** - mostly small overlaps at chip edges and
+repeat passes over the same ground (~99 % overlap, NCC 0.6-0.7) - plus 10 pairs where a test vehicle and its
+surroundings match a train/val chip. All are in `configs/splits/sived_overlap_report.json` (`found_by`).
+
+Result: 579 overlapping pairs; shared area 3-100 % of a chip, median 37 %.
 
 | Sensor | Official test images sharing ground with train/val | Test vehicles in them | Left in the clean subset |
 |---|---|---|---|
-| FARAD | **45 of 61** | 540 of 618 | 16 images, 78 vehicles |
-| MiniSAR | **7 of 10** | 93 of 100 | 3 images, 7 vehicles |
+| FARAD | **51 of 61** | 582 of 618 | 10 images, 36 vehicles |
+| MiniSAR | **9 of 10** | 96 of 100 | 1 image, 4 vehicles |
 | MSTAR | 0 of 32 | 0 of 512 | 32 images, 512 vehicles |
 
 So official-split scores for FARAD / MiniSAR (and the val mAP used to pick `best.pt`) are optimistic: many
@@ -43,11 +48,13 @@ test vehicles were seen in training. Two ways to handle it:
    `AP50@<s>{clean}[<sensor>]`, computed on the same detections without the images listed in
    `configs/splits/sived_test_overlap.txt` (`subsets:` in the bench config). Useful for MSTAR and as a sanity
    check, but too few FARAD / MiniSAR vehicles remain for a reliable number.
-2. **Scene-grouped split** (retrain): overlapping images are joined into clusters (at most 17 images) and whole
+2. **Scene-grouped split** (retrain): overlapping images are joined into clusters (at most 21 images) and whole
    clusters are assigned to train / val / test, keeping each sensor's official proportions of **both** images
    and vehicles (FARAD 498 / 62 / 61 images, 4,662 / 580 / 571 vehicles; MiniSAR 80 / 10 / 10 images,
-   826 / 103 / 103 vehicles; MSTAR keeps its official split). An independent check finds no shared ground and
-   no near-identical vehicle between the new test set and train/val. Use `configs/colab_scene.yaml` +
+   826 / 103 / 103 vehicles; MSTAR keeps its official split). Checked against all 579 pairs: no shared ground
+   across splits, and no test vehicle whose near-identical twin (NCC >= 0.95) in train/val also has matching
+   surroundings. (The first version of this split, before the SIFT pairs, still leaked: 28 of 61 FARAD and
+   4 of 10 MiniSAR test images; its runs are kept as `sarvd_runs/scene_leaky_split`.) Use `configs/colab_scene.yaml` +
    `configs/bench_colab_scene.yaml` (or `notebooks/colab_sarvd_scene.ipynb`); for a local config add
    `split_file: configs/splits/sived_scene_split.json` to the SIVED source and give it its own `data.root`.
    Scores on this split are not comparable with published SIVED numbers, but they estimate performance on

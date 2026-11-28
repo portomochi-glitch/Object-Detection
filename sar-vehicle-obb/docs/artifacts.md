@@ -12,6 +12,8 @@ the image is mapped back to linear amplitude through an assumed log display (`di
 | `rfi` | Narrowband: bright streaks along range at fixed azimuth (tilt for chirped emitters); broadband: noise bursts over azimuth blocks | `kind`, `n_streaks`, `inr_db`, `width_px`, `tilt_deg`, `n_bursts`, `burst_frac` | unchanged |
 | `azimuth_ambiguity` | Ghost scene copies at ±PRF ambiguity offset, AASR dB | `offset_px`, `aasr_db` | ghosts are **not** labelled → they count as false alarms |
 | `thermal_noise` | Additive complex Gaussian noise (NESZ change) | `cnr_db` | unchanged |
+| `self_sidelobes` | Detected-data analogue of `reweight`: every scatterer ≥ `thr_db` above its **local** clutter (vehicles included) gets the sidelobe part of a windowed-sinc response at a chosen PSLR (coherent, random phase) - as if processed with weaker / no weighting | `pslr_db`, `oversample` (px per resolution cell), `thr_db`, `axes` (both/range/azimuth) | unchanged |
+| `resample_alias` | Decimation without anti-alias filter, interpolated back (jagged edges, speckle moiré) | `factor`, `up` (nearest/linear) | unchanged |
 
 Rules of thumb for picking parameters:
 * Spaceborne (R ≈ 600 km, V ≈ 7.5 km/s): 1 m/s radial → ~80 m shift. Airborne (R ≈ 10 km, V ≈ 100 m/s): 1 m/s → ~100 m.
@@ -31,5 +33,23 @@ per-scenario `metrics.json` and visualisations (green = detections ≥ conf, red
 ## Using artifacts for training
 * Offline: `augment_artifacts.prob: 0.25` in the config corrupts 25 % of training image-scales with a random
   scenario during `sarvd prepare` (difficult/heavily smeared movers are dropped from labels).
-* Online radiometric aug (`sar_aug`) is separate — see `docs/training.md`.
+* Online (`sar_aug`, a new draw every epoch, all three engines): besides the radiometric ops (`docs/training.md`)
+  there are three artifact ops, off by default:
+
+  | op | what | default range |
+  |---|---|---|
+  | `sidelobes` | own-scatterer sidelobes (`self_sidelobes` above) | PSLR -22..-11 dB, 1.2-2.5 px/cell, sources ≥ 18-28 dB above local clutter, axes both/range/azimuth |
+  | `ambiguity` | ghost copies along a random axis, added in intensity | -22..-12 dB, offset 10-40 % of the tile |
+  | `alias` | decimation x1.5-3 without anti-alias filter, back with nearest/linear | |
+
+* **Expecting stronger sidelobes / more aliasing in new data:** `configs/colab_scene_robust.yaml`
+  (`notebooks/colab_sarvd_scene_robust.ipynb`) switches both on (offline 30 %: `sidelobes_self`,
+  `sidelobes_self_heavy`, `sidelobes_rect`, `aliasing`, `ambiguity`, movers, RFI, noise; online: `sidelobes` 0.3,
+  `ambiguity` 0.15, `alias` 0.15) and trains next to the baseline; `configs/bench_colab_scene_robust.yaml`
+  benchmarks baseline and robust models on the same test set including the new scenarios. Keep the robust model
+  only if `clean` mAP does not drop noticeably while the sidelobe / aliasing scenarios improve.
+* Why it is physical: a correctly focused impulse response cannot have sidelobes above ~-13 dB (no weighting);
+  only phase errors push them higher, so the ranges stop there. Only scatterers far above their local clutter
+  have visible sidelobes - plain speckle peaks do not - hence the local threshold.
+
 Compare `sarvd robustness` with and without artifact augmentation to quantify the benefit.

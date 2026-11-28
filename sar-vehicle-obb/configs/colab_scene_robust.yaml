@@ -1,0 +1,29 @@
+# Scene-grouped split + ROBUSTNESS augmentation, for new data expected to show stronger sidelobes and
+# more aliasing than SIVED.  Same models / epochs as colab_scene.yaml; separate tiles and runs, so it
+# trains next to the baseline and bench_colab_scene_robust.yaml compares the two on the same test set.
+#   sarvd prepare -c configs/colab_scene_robust.yaml --clean
+#   sarvd train   -c configs/colab_scene_robust.yaml --engine ultralytics|native|mmrotate
+#   sarvd bench   -c configs/bench_colab_scene_robust.yaml --no-train
+_base_: colab_scene.yaml
+
+data:
+  root: /content/data/processed/sived_scene_robust
+
+# Offline physics artifacts on 30 % of training image-scales (native resolution, labels follow movers).
+augment_artifacts:
+  prob: 0.3
+  scenarios: [sidelobes_self, sidelobes_self_heavy, sidelobes_rect, aliasing, ambiguity, moving_light, rfi_narrow, noise]
+
+# Online (every epoch a new draw) - on top of the default photometric ops.
+sar_aug:
+  sidelobes: {p: 0.3}      # PSLR -22..-11 dB from the sample's own bright scatterers
+  ambiguity: {p: 0.15}     # ghosts at -22..-12 dB
+  alias:     {p: 0.15}     # decimation x1.5-3 without anti-alias filter
+  blur:      {p: 0.3}
+
+train:
+  project: /content/drive/MyDrive/sarvd_runs/scene_robust/obb
+native:
+  project: /content/drive/MyDrive/sarvd_runs/scene_robust/native
+mmrotate:
+  project: /content/drive/MyDrive/sarvd_runs/scene_robust/mmrotate

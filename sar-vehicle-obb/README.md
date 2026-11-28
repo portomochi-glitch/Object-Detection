@@ -71,6 +71,7 @@ Interrupted? Re-run the same command: training resumes from the last epoch (`--r
 | 4 | Open data (SIVED + more) | `sarvd download sived`; DOTA adapter for RSAR / Mix MSTAR / your own; see `docs/datasets.md` |
 | 5 | TIFF / complex → TIFF | `sarvd convert` (sarpy/GDAL/tifffile, 7 remaps, multilook, spacing metadata) — `docs/conversion.md` |
 | 6 | Artifacts: movers, sidelobes, RFI | `sarvd artifacts` / `sarvd robustness`; offline training aug — `docs/artifacts.md` |
+| + | Your own / new SAR data → SIVED look | `scripts/harmonize_sar.py` (spacing, apodization, contrast fit, report) — `docs/new_data.md` |
 | + | Own foundation-model backbone | `backbone:` config, `configs/fm_example.yaml` — `docs/training.md` |
 | + | Augmentation (scale, rotation, SAR-specific) | `train.hyp` + `sar_aug` — `docs/training.md` |
 | + | Framework comparison, offline, licensing | `sarvd bench`, `scripts/offline_bundle.sh`, `docs/frameworks.md` |
@@ -88,7 +89,7 @@ configs/        default.yaml (everything), artifacts.yaml (scenarios), fm_exampl
 src/sarvd/      io, tiling, geometry (rotated IoU/NMS), labels, prepare, train, augment, predict,
                 evaluate, robustness, artifacts, convert, bench, offline, cli, datasets/{sived,dota},
                 engines/{ultralytics,native,mmrotate,cfar}, models/{fm_backbone,examples}
-docs/           datasets, conversion, training (augmentation + FM backbone), artifacts, jetson
+docs/           datasets, conversion, training (augmentation + FM backbone), artifacts, new_data, jetson
 docker/ scripts/ tests/
 ```
 

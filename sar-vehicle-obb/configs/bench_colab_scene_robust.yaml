@@ -1,0 +1,21 @@
+# A/B: baseline (scene split) vs robust-augmented models on the SAME scene-split test set, including
+# the sidelobe / aliasing scenarios the robust training targets. Missing weights are skipped.
+config: configs/colab_scene_robust.yaml
+out: /content/drive/MyDrive/sarvd_runs/scene_robust/bench
+device: 0
+batch: 16
+train_missing: false
+engines:
+  - {id: yolo26s, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene/obb/yolo26s/weights/best.pt}
+  - {id: yolo26s_robust, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/obb/yolo26s/weights/best.pt}
+  - {id: rcn_r18, engine: native, weights: /content/drive/MyDrive/sarvd_runs/scene/native/rcn_r18/weights/best.pt}
+  - {id: rcn_r18_robust, engine: native, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/native/rcn_r18/weights/best.pt}
+  - {id: rtmdet_r_s, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s/weights/best.pth}
+  - {id: rtmdet_r_s_robust, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/mmrotate/rtmdet_r_s/weights/best.pth}
+tasks:
+  accuracy: {target_spacings: [0.15, 0.25, 0.35]}
+  robustness:
+    target_spacing: 0.25
+    scenarios: [clean, sidelobes_self, sidelobes_self_heavy, sidelobes_rect, aliasing, ambiguity, moving_light,
+                moving_heavy, rfi_narrow, rfi_broad, noise]
+  speed: {target_spacing: 0.25, batch_sizes: [1, 16], warmup: 5, iters: 30, scene_px: 4096}

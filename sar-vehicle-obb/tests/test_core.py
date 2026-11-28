@@ -139,3 +139,55 @@ def test_workers_auto_resolves_to_cpu_count(tmp_path):
     n = min(8, os.cpu_count() or 2)
     assert cfg["train"]["workers"] == n and cfg["mmrotate"]["workers"] == n and cfg["native"]["workers"] == 3
     assert load_config(p, ["native.workers=auto"])["native"]["workers"] == n
+
+
+def _aug_cfg(**on):
+    from sarvd.augment import DEFAULTS
+    cfg = {k: dict(v, p=0.0) for k, v in DEFAULTS.items() if isinstance(v, dict)}
+    for k, v in on.items():
+        cfg[k] = dict(DEFAULTS[k], **v)
+    return cfg
+
+
+def test_sar_aug_all_off_is_identity():
+    from sarvd.augment import SarPhotometric
+    img = np.random.default_rng(0).integers(0, 256, (64, 64)).astype(np.uint8)
+    assert np.array_equal(SarPhotometric(_aug_cfg()).apply_gray(img), img)
+
+
+def test_self_sidelobes_make_a_cross():
+    from sarvd.artifacts import psf_1d
+    from sarvd.augment import SarPhotometric
+    img = np.full((128, 128), 60, np.uint8)
+    img[64, 64] = 250
+    aug = SarPhotometric(_aug_cfg(sidelobes={"p": 1.0, "pslr_db": [-10, -10], "oversample": [2, 2],
+                                             "thr_db": [15, 15], "axes": ["both"]}))
+    out = aug.apply_gray(img).astype(int)
+    h, core = psf_1d(2.0)
+    d = int(np.argmax(np.abs(h - core))) - len(h) // 2
+    d = abs(d)
+    assert out[64, 64 + d] > 150 and out[64 + d, 64] > 150          # first sidelobe along both axes
+    assert out[64, 64 + d] > out[64 + d, 64 + d] + 20               # off-axis much weaker -> '+' shape
+    assert np.abs(out[:20, :20] - 60).max() <= 1                    # far clutter untouched
+    assert out[64, 64] >= 245
+
+
+def test_ambiguity_and_alias_change_image():
+    from sarvd.augment import SarPhotometric
+    img = np.full((128, 128), 40, np.uint8)
+    img[60:68, 60:68] = 255
+    amb = SarPhotometric(_aug_cfg(ambiguity={"p": 1.0, "aasr_db": [-12, -12], "offset_frac": [0.25, 0.25]}))
+    out = amb.apply_gray(img)
+    assert out.shape == img.shape and int(out.max()) == 255 and (out > 60).sum() > 64  # ghosts appear
+    ali = SarPhotometric(_aug_cfg(alias={"p": 1.0, "factor": [2.0, 2.0]}))
+    noisy = np.random.default_rng(1).integers(0, 256, (128, 128)).astype(np.uint8)
+    assert not np.array_equal(ali.apply_gray(noisy), noisy)
+
+
+def test_new_scenarios_keep_shape_and_labels():
+    img = np.random.default_rng(2).integers(20, 120, (96, 128)).astype(np.uint8)
+    img[40:44, 50:60] = 250
+    objs = Objects(np.array([[[50, 40], [60, 40], [60, 44], [50, 44]]], np.float32), ["vehicle"], np.zeros(1, bool))
+    for steps in ([{"type": "self_sidelobes", "pslr_db": -12}], [{"type": "resample_alias", "factor": 2.0}]):
+        out, o2 = apply_scenario(img, objs, steps, seed=0)
+        assert out.shape == img.shape and out.dtype == np.uint8 and len(o2) == 1
