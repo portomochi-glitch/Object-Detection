@@ -14,12 +14,34 @@ measures SIVED, measures your data, converts your data and reports how close the
 python scripts/harmonize_sar.py reference data/raw/SIVED          # once -> configs/harmonize/sived_reference.json
 python scripts/harmonize_sar.py selftest  data/raw/SIVED          # proves the procedure (known answer)
 python scripts/harmonize_sar.py harmonize my_scenes/ --out my_scenes_h --ground --sived data/raw/SIVED
-sarvd predict -w best.pt -i my_scenes_h --target-spacing <spacing printed by harmonize>
+sarvd predict -w best.pt my_scenes_h/images --target-spacing <spacing printed by harmonize>
 ```
 `configs/harmonize/sived_reference.json` is committed, so `reference` is only needed if you change SIVED or the
-training spacings. Inputs: SICD / NITF / sarpy-readable complex products, complex or float GeoTIFF, `.npy`,
-or uint8 PNG/JPG; pixel spacing from metadata, a sidecar `<file>.json` (`pixel_spacing_row`, `pixel_spacing_col`)
-or `--pixel-spacing ROW[,COL]`.
+training spacings.
+
+## Supported inputs
+Complex data is the main case - only complex data gets the sidelobe treatment (step 2 below).
+
+| your data | read with | harmonize does |
+|---|---|---|
+| SICD / NITF / any sarpy-readable complex product (Capella, ICEYE, Sentinel-1 SLC, ...) | sarpy (`pip install -e ".[complex]"`); spacing + geometry from metadata | apodize if weakly / un-weighted → \|s\| → contrast fit → target spacing → report. Use `--ground` (SICD spacing is usually slant range) |
+| complex GeoTIFF: 1 complex band (CInt16 / CFloat32) or 2 bands I, Q | rasterio / tifffile | same as SICD |
+| complex `.npy` | numpy | same |
+| detected float / uint16 amplitude (or intensity) TIFF | rasterio / tifffile | everything except apodization (without phase, sidelobes cannot be removed) |
+| TIFF already in dB | rasterio / tifffile | same - pass `--kind db`, otherwise the dB values are treated as amplitude and logged again |
+| uint8 TIFF / PNG / JPG (already stretched) | image | contrast re-fitted on the existing grey levels (`--kind display`) |
+
+Intensity instead of amplitude is fine (the fit is relative to the data spread, the factor 2 in dB cancels).
+
+Pixel spacing comes from the metadata, a sidecar `<file>.json` (`pixel_spacing_row`, `pixel_spacing_col`) or
+`--pixel-spacing ROW[,COL]`. Watch out for:
+* **non-georeferenced complex TIFFs** usually carry no spacing → sidecar or `--pixel-spacing`;
+* **2-band TIFFs are always read as I/Q** (unless a `bands` tag says otherwise) - split e.g. HH/HV amplitude pairs
+  into single-band files first;
+* **memory:** the whole product is loaded; a 20k x 20k complex scene needs several GB of RAM - crop very large ones;
+* **status:** the complex path is tested on synthetic data (unweighted point target -13.9 → -35.6 dB PSLR,
+  complex `.npy` end to end) but not yet on a real SICD; `scripts/get_umbra_sample.sh` fetches a free Umbra
+  SICD to check metadata, slant-to-ground projection and weighting detection on real data first.
 
 ## What `harmonize` does, step by step
 
@@ -30,7 +52,7 @@ or `--pixel-spacing ROW[,COL]`.
 | 3 detect + dB | \|s\| → 20·log10 | SAR speckle is multiplicative; in dB it is additive with a constant spread, so one contrast window suits every scene |
 | 4 contrast | **anchored dB window** `u8 = 255·clip((dB − anchor + a)/(a + b), 0, 1)^γ`; anchor = median dB per file (`--anchor image`, default) or over all files (`dataset`); (a, b, γ) fitted so the uint8 quantiles **at the detector spacing** match SIVED | see "Contrast" below |
 | 5 detector spacing | for every training spacing that needs ≤ 2× upsampling, compare speckle std and autocorrelation width with SIVED at that spacing; pick the best (or `--target-spacing`) | the detector works at any trained spacing; choosing the one where your texture matches SIVED's closes the resolution/oversampling gap the spacing alone does not show |
-| 6 write | `<stem>.png` (uint8, native grid) + `<stem>.png.json` (true spacing, chosen detector spacing, parameters), previews at the detector spacing, `harmonize_report.{json,png}` | `sarvd predict/eval` then resample exactly like the training data (uint8, INTER_AREA) |
+| 6 write | `images/<stem>.png` (uint8, native grid) + `images/<stem>.png.json` (true spacing, chosen detector spacing, parameters), previews at the detector spacing, `harmonize_report.{json,png}` | `sarvd predict/eval` then resample exactly like the training data (uint8, INTER_AREA) |
 
 ## Contrast: which stretch for complex / unseen data?
 

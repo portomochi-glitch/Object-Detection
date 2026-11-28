@@ -30,7 +30,7 @@ Steps (``python scripts/harmonize_sar.py <command> ...``; details in docs/new_da
       texture (local std, autocorrelation width) and quantiles with SIVED at that spacing and pick the
       best match (or force one with ``--target-spacing``).  The true spacing is kept in the sidecar, so
       vehicle sizes in metres stay correct whichever detector spacing is chosen;
-   6. write ``<stem>.png`` (uint8, native grid) + ``<stem>.png.json`` (pixel spacing, chosen detector spacing,
+   6. write ``images/<stem>.png`` (uint8, native grid) + ``images/<stem>.png.json`` (pixel spacing, chosen detector spacing,
       contrast parameters) - ``sarvd predict/eval`` resample them exactly like the training data - plus
       previews at the detector spacing and ``harmonize_report.json`` / ``harmonize_report.png``.
 
@@ -491,6 +491,7 @@ def harmonize(inputs, ref_path, out_dir, pixel_spacing=None, ground=False, kind=
     ref = json.loads(Path(ref_path).read_text())
     out = Path(out_dir)
     (out / "previews").mkdir(parents=True, exist_ok=True)
+    (out / "images").mkdir(parents=True, exist_ok=True)  # only detector inputs here (report/previews outside)
     files = [f for src in inputs for f in list_images(src)]
     if not files:
         raise SystemExit("no input images found")
@@ -549,7 +550,7 @@ def harmonize(inputs, ref_path, out_dir, pixel_spacing=None, ground=False, kind=
             fi = fit_at([(x, v, q["m"], q["sp"]) for x, v in crops_of(q, seed=seed + i)], s,
                         ref["spacings"][f"{s:g}"][ref_sensor], fit_gamma)[0]
         u = apply_window(q["x"], q["valid"], q["m"], fi["a"], fi["b"], fi["gamma"])
-        png = out / f"{f.stem}.png"
+        png = out / "images" / f"{f.stem}.png"
         cv2.imwrite(str(png), u)
         side = dict(pixel_spacing_row=sp[0], pixel_spacing_col=sp[1], detector_spacing=s, source=str(f),
                     harmonize=dict(method="anchored_db_window", anchor=anchor_mode, anchor_value=q["m"], **{k2: fi[k2] for k2 in ("a", "b", "gamma")},
@@ -598,7 +599,7 @@ def harmonize(inputs, ref_path, out_dir, pixel_spacing=None, ground=False, kind=
         print(f"  (report figure skipped: {e})")
     print_verdicts(cmp, sizes, ref_size)
     print(f"  wrote {len(written)} images + sidecars to {out}  |  report: {out / 'harmonize_report.json'}")
-    print(f"  run the detector at the chosen spacing, e.g.  sarvd predict -w best.pt -i {out} --target-spacing {s:g}")
+    print(f"  run the detector at the chosen spacing, e.g.  sarvd predict -w best.pt {out / 'images'} --target-spacing {s:g}")
     return report
 
 

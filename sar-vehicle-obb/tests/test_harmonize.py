@@ -68,9 +68,9 @@ def test_harmonize_end_to_end(tmp_path):
     (new / "scene.npy.json").write_text(json.dumps({"pixel_spacing_row": 0.1, "pixel_spacing_col": 0.1}))
     out = tmp_path / "out"
     rep = harmonize([new], ref_path, out, apodize="none")
-    side = json.loads((out / "scene.png.json").read_text())
+    side = json.loads((out / "images/scene.png.json").read_text())
     assert side["pixel_spacing_row"] == 0.1 and side["detector_spacing"] in (0.1, 0.2)
-    assert cv2.imread(str(out / "scene.png"), cv2.IMREAD_GRAYSCALE).shape == (300, 320)
+    assert cv2.imread(str(out / "images/scene.png"), cv2.IMREAD_GRAYSCALE).shape == (300, 320)
     assert rep["compare"]["verdict"]["quantiles"] in ("good", "ok")
     # reuse the fit for a later image
     rep2 = harmonize([new], ref_path, tmp_path / "out2", apodize="none", params_from=out / "harmonize_report.json")

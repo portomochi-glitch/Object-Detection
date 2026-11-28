@@ -4,7 +4,7 @@
     python scripts/harmonize_sar.py reference data/raw/SIVED                      # once
     python scripts/harmonize_sar.py selftest  data/raw/SIVED                      # proves the procedure
     python scripts/harmonize_sar.py harmonize my_scenes/ --out my_scenes_h --ground --sived data/raw/SIVED
-    sarvd predict -w best.pt -i my_scenes_h --target-spacing <chosen spacing printed above>
+    sarvd predict -w best.pt my_scenes_h/images --target-spacing <chosen spacing printed above>
 
 Everything is explained in src/sarvd/harmonize.py and docs/new_data.md.
 """
