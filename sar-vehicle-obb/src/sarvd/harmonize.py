@@ -172,8 +172,10 @@ ADVICE = {
                    "more; large ratios also follow from wrong pixel-spacing metadata",
     "resolution_texture": "ratio > 1: new data smoother / more oversampled than SIVED at this spacing -> coarser "
                           "detector spacing; ratio < 1: sharper or aliased -> check the spacing metadata",
-    "vehicle_size": "vehicles are not their SIVED size in metres: the pixel spacing is wrong (slant vs ground "
-                    "range? use --ground for SICD) or the detector boxes are unreliable on this data",
+    "vehicle_size": "vehicles are not their SIVED size in metres (SIVED median: 5.3 m cars FARAD/MiniSAR, 7.7 m "
+                    "MSTAR military; --ref-sensor FARAD for car scenes): check the pixel spacing first (slant vs "
+                    "ground range? --ground for SICD); if it is right, look at the detector boxes - one box over "
+                    "several parked cars, trucks or structures inflates the median",
 }
 
 

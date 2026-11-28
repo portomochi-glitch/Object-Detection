@@ -84,13 +84,19 @@ The script prints and saves (`harmonize_report.json`, `harmonize_report.png`):
 | quantile MAE, histogram W1 / KS | uint8 distribution vs SIVED at the detector spacing; Q-Q plot on the diagonal | ≤ 6 grey levels | wrong `--kind` (complex/amplitude/dB/display), nodata not zero, unrepresentative batch → `--ref-sensor`, more scenes |
 | speckle std ratio | strength of speckle in homogeneous clutter | 0.8-1.25 | fewer looks than SIVED → coarser detector spacing; or wrong spacing metadata |
 | ACF width ratio | pixels per resolution cell (oversampling / smoothing) | 0.8-1.25 | > 1 smoother → coarser spacing; < 1 sharper / aliased → check spacing metadata |
-| vehicle length (`--labels` or `--weights`) | median vehicle length in metres vs SIVED (≈ 4.5 m) | 0.85-1.18 | the pixel spacing is wrong (slant vs ground!) - fix this first, everything else depends on it |
+| vehicle length (`--labels` or `--weights`) | median vehicle length in metres vs SIVED: **5.3 m** for FARAD / MiniSAR (cars), **7.7 m** for MSTAR (tanks, APCs), 6.2 m for `all`. Use `--ref-sensor FARAD` for car scenes | 0.85-1.18 | the pixel spacing is wrong (slant vs ground!) - fix this first, everything else depends on it; with `--weights` also check the boxes (see below) |
 
 Then, in this order:
 1. **Look**: the report shows your previews next to SIVED tiles at the same spacing (`--sived`). Vehicles should be
    about the same size and brightness, clutter equally grainy.
-2. **Label-free size check**: `--weights best.pt` measures confident detections in metres; a median far from
-   4-5 m means wrong spacing or a detector that does not fire properly.
+2. **Label-free size check**: `--weights best.pt` measures confident detections in metres. A median far from
+   SIVED's (5.3 m cars, 7.7 m military vehicles) means either wrong spacing or detector boxes that are not single
+   vehicles (one box over several parked cars, trucks / buses, structures). Check the spacing metadata first;
+   if it is right, look at the boxes (`sarvd predict ... --out`, `<stem>_det.png`) before trusting the number.
+   Example: on an Umbra spotlight SICD of a Las Vegas stadium area the spacing, sidelobe detection (UNIFORM
+   weighting found and Taylor applied), contrast and texture all checked out, but confident detections had a
+   median of 9.3 m - since the spacing is right, most likely the detector's boxes on this scene type (not yet
+   confirmed by looking at them).
 3. **With a few labels** (even 20-50 vehicles, in DOTA format): `--labels` for the size check, then
    `sarvd eval` at the chosen spacing and one step finer / coarser. The chosen spacing should be at or near the
    best. Tune on these labelled images only and evaluate on others - never tune and report on the same images.
