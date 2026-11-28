@@ -103,9 +103,11 @@ def evaluate(dets: dict[str, Objects], gts: dict[str, Objects], classes: list[st
 
 def run_eval(det, items: list[Item], out: Path, target_spacing: float | None, classes: list[str],
              class_map: dict, normalize: dict | None = None, iou_thr: float = 0.5, op_conf: float = 0.25,
-             save_vis: int = 8, transform=None, tag: str = "") -> dict:
+             save_vis: int = 8, transform=None, tag: str = "", subsets: dict | None = None) -> dict:
     """Run tiled detection over ``items`` and evaluate. ``transform(img, objs, item)``
-    can modify image/labels on the fly (used by the robustness study)."""
+    can modify image/labels on the fly (used by the robustness study).
+    ``subsets``: {name: set of image stems to EXCLUDE}; each adds ``res["subsets"][name]`` with the
+    metrics (overall + per source) on the remaining images, re-using the same detections."""
     from .predict import draw
 
     out.mkdir(parents=True, exist_ok=True)
@@ -127,6 +129,16 @@ def run_eval(det, items: list[Item], out: Path, target_spacing: float | None, cl
     res = evaluate(dets, gts, classes, iou_thr, op_conf=op_conf, class_map=class_map)
     res["per_source"] = {s: evaluate({k: dets[k] for k in ks}, {k: gts[k] for k in ks}, classes, iou_thr,
                                      op_conf=op_conf, class_map=class_map)["mAP"] for s, ks in by_src.items()}
+    res["subsets"] = {}
+    for name, exclude in (subsets or {}).items():
+        keep = {k for k in dets if Path(k).stem not in exclude}
+        sub = evaluate({k: dets[k] for k in keep}, {k: gts[k] for k in keep}, classes, iou_thr,
+                       op_conf=op_conf, class_map=class_map)
+        sub["n_images"] = len(keep)
+        sub["per_source"] = {s: evaluate({k: dets[k] for k in ks if k in keep}, {k: gts[k] for k in ks if k in keep},
+                                         classes, iou_thr, op_conf=op_conf, class_map=class_map)["mAP"]
+                             for s, ks in by_src.items() if any(k in keep for k in ks)}
+        res["subsets"][name] = sub
     res["target_spacing"], res["tag"] = target_spacing, tag
     (out / "metrics.json").write_text(json.dumps(res, indent=1))
     return res

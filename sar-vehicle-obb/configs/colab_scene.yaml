@@ -1,0 +1,25 @@
+# Google Colab, SCENE-GROUPED SIVED split (no ground shared between train / val / test).
+# SIVED's official split was made per chip; overlapping FARAD/MiniSAR chips of the same scene land in
+# both train and test (52 of 103 official test images, see docs/datasets.md). This config re-splits by
+# scene with configs/splits/sived_scene_split.json (scripts/sived_leak_check.py) and writes its own
+# tiles and runs, so it never overwrites the official-split runs.
+#   sarvd prepare -c configs/colab_scene.yaml --clean
+#   sarvd train   -c configs/colab_scene.yaml --engine ultralytics|native|mmrotate|cfar
+#   sarvd bench   -c configs/bench_colab_scene.yaml --no-train
+_base_: colab.yaml
+
+data:
+  root: /content/data/processed/sived_scene
+  sources:                  # lists are replaced, not merged -> repeat the whole source entry
+    - name: sived
+      format: sived
+      path: /content/data/raw/SIVED
+      spacing_by_source: {MSTAR: 0.202, FARAD: 0.1, MiniSAR: 0.1}
+      split_file: configs/splits/sived_scene_split.json
+
+train:
+  project: /content/drive/MyDrive/sarvd_runs/scene/obb      # cfar params also land here (obb/cfar)
+native:
+  project: /content/drive/MyDrive/sarvd_runs/scene/native
+mmrotate:
+  project: /content/drive/MyDrive/sarvd_runs/scene/mmrotate

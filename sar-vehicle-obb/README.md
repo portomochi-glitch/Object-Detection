@@ -39,6 +39,8 @@ GPU training: install the CUDA build of PyTorch first (pytorch.org). Docker: `do
 Keep the repo in Google Drive (`My Drive/Work/Object Detection/sar-vehicle-obb`, or upload `sar-vehicle-obb.zip` to My Drive), open `notebooks/colab_sarvd.ipynb` in Colab (GPU runtime) and run
 top to bottom: installs, downloads SIVED, trains YOLO26s / native / RTMDet-R / CFAR, benchmarks, exports ONNX.
 Runs are saved to `MyDrive/sarvd_runs/` (configs: `configs/colab.yaml`, `configs/bench_colab.yaml`).
+`notebooks/colab_sarvd_scene.ipynb` repeats this on a **scene-grouped** SIVED split (no ground shared between
+train/val/test; runs in `MyDrive/sarvd_runs/scene/`). See the SIVED split note in `docs/datasets.md`.
 
 ## Quick start
 ```bash
@@ -93,6 +95,9 @@ docker/ scripts/ tests/
 ## Notes and caveats
 * **Licence:** Ultralytics is AGPL-3.0 (see `sarvd licenses` and docs/frameworks.md). For a product without
   licence fees use the `native` or `mmrotate` engine. Add your own LICENSE (MIT/Apache-2.0) for this repo.
+* **SIVED's official split leaks:** 52 of its 71 FARAD/MiniSAR test chips share ground (and vehicles) with train
+  chips of the same scene. Benchmarks also report `AP50@<s>{clean}` (overlapping test chips removed); for a new-scene number train on
+  the scene-grouped split (`configs/colab_scene.yaml`). Details in `docs/datasets.md`.
 * SIVED's xml gives *resolution*; MSTAR chips are ~0.202 m/px (see `docs/datasets.md`), configured in `spacing_by_source`.
 * uint8 imagery is used as-is. Float, uint16 and complex inputs are mapped to uint8 with a dB percentile stretch
   (`normalize`). Keep the remap consistent between training and deployment data.

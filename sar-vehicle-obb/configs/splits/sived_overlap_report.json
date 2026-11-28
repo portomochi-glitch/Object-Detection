@@ -1,0 +1,3065 @@
+{
+ "settings": {
+  "root": "data/raw/SIVED",
+  "out": "configs/splits",
+  "min_overlap": 0.05,
+  "ncc": 0.9,
+  "vehicle_ncc": 0.6,
+  "topk": 12,
+  "seed": 0,
+  "balance": "both"
+ },
+ "per_sensor": {
+  "FARAD": {
+   "images": 621,
+   "overlapping_pairs": 329,
+   "via_vehicles_only": 151,
+   "cross_split_pairs": 127,
+   "clusters": 343,
+   "largest_clusters": [
+    17,
+    10,
+    8,
+    8,
+    7,
+    7,
+    6,
+    6
+   ],
+   "split": "scene-grouped (both balanced)",
+   "official": {
+    "train": 498,
+    "val": 62,
+    "test": 61
+   },
+   "new": {
+    "train": 498,
+    "test": 61,
+    "val": 62
+   },
+   "official_vehicles": {
+    "train": 4601,
+    "val": 594,
+    "test": 618
+   },
+   "new_vehicles": {
+    "train": 4662,
+    "test": 571,
+    "val": 580
+   }
+  },
+  "MSTAR": {
+   "images": 323,
+   "overlapping_pairs": 0,
+   "via_vehicles_only": 0,
+   "cross_split_pairs": 0,
+   "clusters": 323,
+   "largest_clusters": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "split": "official (no cross-split overlap)",
+   "official": {
+    "train": 259,
+    "val": 32,
+    "test": 32
+   },
+   "new": {
+    "train": 259,
+    "val": 32,
+    "test": 32
+   },
+   "official_vehicles": {
+    "train": 4144,
+    "val": 512,
+    "test": 512
+   },
+   "new_vehicles": {
+    "train": 4144,
+    "val": 512,
+    "test": 512
+   }
+  },
+  "MiniSAR": {
+   "images": 100,
+   "overlapping_pairs": 65,
+   "via_vehicles_only": 25,
+   "cross_split_pairs": 27,
+   "clusters": 51,
+   "largest_clusters": [
+    6,
+    5,
+    5,
+    5,
+    5,
+    4,
+    3,
+    3
+   ],
+   "split": "scene-grouped (both balanced)",
+   "official": {
+    "train": 80,
+    "val": 10,
+    "test": 10
+   },
+   "new": {
+    "train": 80,
+    "test": 10,
+    "val": 10
+   },
+   "official_vehicles": {
+    "train": 816,
+    "val": 116,
+    "test": 100
+   },
+   "new_vehicles": {
+    "train": 826,
+    "test": 103,
+    "val": 103
+   }
+  }
+ },
+ "official_test_overlapping": 52,
+ "pairs": [
+  {
+   "a": "MiniSAR_24",
+   "b": "MiniSAR_30",
+   "ncc": 0.998,
+   "overlap": 0.955,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_68",
+   "b": "FARAD_69",
+   "ncc": 0.993,
+   "overlap": 0.875,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_294",
+   "b": "FARAD_295",
+   "ncc": 0.917,
+   "overlap": 0.859,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_290",
+   "b": "FARAD_291",
+   "ncc": 0.998,
+   "overlap": 0.851,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_271",
+   "b": "FARAD_276",
+   "ncc": 0.947,
+   "overlap": 0.824,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_74",
+   "b": "FARAD_75",
+   "ncc": 0.952,
+   "overlap": 0.824,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_3",
+   "b": "MiniSAR_5",
+   "ncc": 0.999,
+   "overlap": 0.816,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_175",
+   "b": "FARAD_176",
+   "ncc": 0.971,
+   "overlap": 0.814,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_233",
+   "b": "FARAD_237",
+   "ncc": 0.985,
+   "overlap": 0.797,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_34",
+   "b": "FARAD_45",
+   "ncc": 0.959,
+   "overlap": 0.785,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_27",
+   "b": "MiniSAR_29",
+   "ncc": 0.998,
+   "overlap": 0.777,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_177",
+   "b": "FARAD_181",
+   "ncc": 0.99,
+   "overlap": 0.771,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_15",
+   "b": "MiniSAR_18",
+   "ncc": 0.998,
+   "overlap": 0.771,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_7",
+   "b": "MiniSAR_9",
+   "ncc": 0.999,
+   "overlap": 0.752,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_88",
+   "b": "FARAD_89",
+   "ncc": 0.974,
+   "overlap": 0.711,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_80",
+   "b": "FARAD_81",
+   "ncc": 0.996,
+   "overlap": 0.678,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_19",
+   "b": "FARAD_22",
+   "ncc": 0.987,
+   "overlap": 0.678,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_182",
+   "b": "FARAD_184",
+   "ncc": 0.992,
+   "overlap": 0.668,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_334",
+   "b": "FARAD_335",
+   "ncc": 0.996,
+   "overlap": 0.667,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_93",
+   "b": "MiniSAR_98",
+   "ncc": 0.999,
+   "overlap": 0.665,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_153",
+   "b": "FARAD_159",
+   "ncc": 0.971,
+   "overlap": 0.645,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_88",
+   "b": "FARAD_98",
+   "ncc": 0.985,
+   "overlap": 0.617,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_230",
+   "b": "FARAD_236",
+   "ncc": 0.942,
+   "overlap": 0.614,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_305",
+   "b": "FARAD_308",
+   "ncc": 0.928,
+   "overlap": 0.608,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_110",
+   "b": "FARAD_118",
+   "ncc": 0.998,
+   "overlap": 0.594,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_13",
+   "b": "MiniSAR_14",
+   "ncc": 0.999,
+   "overlap": 0.594,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_92",
+   "b": "MiniSAR_97",
+   "ncc": 0.999,
+   "overlap": 0.586,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_14",
+   "b": "MiniSAR_17",
+   "ncc": 0.999,
+   "overlap": 0.582,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_18",
+   "b": "FARAD_21",
+   "ncc": 0.963,
+   "overlap": 0.568,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_32",
+   "b": "MiniSAR_35",
+   "ncc": 0.999,
+   "overlap": 0.559,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_85",
+   "b": "FARAD_96",
+   "ncc": 0.981,
+   "overlap": 0.557,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_480",
+   "b": "FARAD_481",
+   "ncc": 0.986,
+   "overlap": 0.556,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_1",
+   "b": "MiniSAR_2",
+   "ncc": 0.999,
+   "overlap": 0.555,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_253",
+   "b": "FARAD_254",
+   "ncc": 0.936,
+   "overlap": 0.554,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_442",
+   "b": "FARAD_443",
+   "ncc": 0.998,
+   "overlap": 0.548,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_426",
+   "b": "FARAD_428",
+   "ncc": 0.974,
+   "overlap": 0.536,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_440",
+   "b": "FARAD_441",
+   "ncc": 0.988,
+   "overlap": 0.532,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_325",
+   "b": "FARAD_341",
+   "ncc": 0.98,
+   "overlap": 0.531,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_111",
+   "b": "FARAD_116",
+   "ncc": 0.997,
+   "overlap": 0.529,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_31",
+   "b": "MiniSAR_35",
+   "ncc": 0.998,
+   "overlap": 0.529,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_367",
+   "b": "FARAD_373",
+   "ncc": 0.996,
+   "overlap": 0.526,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_238",
+   "b": "FARAD_242",
+   "ncc": 0.995,
+   "overlap": 0.525,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_39",
+   "b": "FARAD_42",
+   "ncc": 0.982,
+   "overlap": 0.525,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_572",
+   "b": "FARAD_574",
+   "ncc": 0.988,
+   "overlap": 0.522,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_342",
+   "b": "FARAD_343",
+   "ncc": 0.954,
+   "overlap": 0.521,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_154",
+   "b": "FARAD_157",
+   "ncc": 0.996,
+   "overlap": 0.52,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_75",
+   "b": "MiniSAR_79",
+   "ncc": 0.999,
+   "overlap": 0.518,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_81",
+   "b": "MiniSAR_83",
+   "ncc": 0.999,
+   "overlap": 0.518,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_260",
+   "b": "FARAD_263",
+   "ncc": 0.998,
+   "overlap": 0.517,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_48",
+   "b": "MiniSAR_49",
+   "ncc": 0.999,
+   "overlap": 0.515,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_114",
+   "b": "FARAD_116",
+   "ncc": 0.993,
+   "overlap": 0.514,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_595",
+   "b": "FARAD_614",
+   "ncc": 0.945,
+   "overlap": 0.512,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_31",
+   "b": "MiniSAR_32",
+   "ncc": 0.998,
+   "overlap": 0.511,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_427",
+   "b": "FARAD_429",
+   "ncc": 0.968,
+   "overlap": 0.509,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_445",
+   "b": "FARAD_446",
+   "ncc": 0.998,
+   "overlap": 0.509,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "FARAD_232",
+   "b": "FARAD_244",
+   "ncc": 0.996,
+   "overlap": 0.508,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_136",
+   "b": "FARAD_137",
+   "ncc": 0.967,
+   "overlap": 0.506,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_158",
+   "b": "FARAD_167",
+   "ncc": 0.993,
+   "overlap": 0.504,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_545",
+   "b": "FARAD_554",
+   "ncc": 0.997,
+   "overlap": 0.504,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_52",
+   "b": "FARAD_53",
+   "ncc": 0.91,
+   "overlap": 0.503,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_615",
+   "b": "FARAD_619",
+   "ncc": 0.924,
+   "overlap": 0.503,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_188",
+   "b": "FARAD_189",
+   "ncc": 0.98,
+   "overlap": 0.502,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_463",
+   "b": "FARAD_511",
+   "ncc": 0.964,
+   "overlap": 0.502,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_22",
+   "b": "FARAD_26",
+   "ncc": 0.971,
+   "overlap": 0.501,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_138",
+   "b": "FARAD_146",
+   "ncc": 1.0,
+   "overlap": 0.5,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_23",
+   "b": "MiniSAR_33",
+   "ncc": 0.999,
+   "overlap": 0.5,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_371",
+   "b": "FARAD_372",
+   "ncc": 0.993,
+   "overlap": 0.498,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_459",
+   "b": "FARAD_460",
+   "ncc": 0.983,
+   "overlap": 0.498,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_560",
+   "b": "FARAD_562",
+   "ncc": 0.98,
+   "overlap": 0.497,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_489",
+   "b": "FARAD_491",
+   "ncc": 0.936,
+   "overlap": 0.496,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_504",
+   "b": "FARAD_509",
+   "ncc": 0.986,
+   "overlap": 0.495,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_75",
+   "b": "MiniSAR_76",
+   "ncc": 0.999,
+   "overlap": 0.495,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_335",
+   "b": "FARAD_336",
+   "ncc": 0.975,
+   "overlap": 0.494,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_75",
+   "b": "FARAD_76",
+   "ncc": 0.909,
+   "overlap": 0.494,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_73",
+   "b": "MiniSAR_74",
+   "ncc": 0.999,
+   "overlap": 0.494,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_323",
+   "b": "FARAD_333",
+   "ncc": 0.928,
+   "overlap": 0.493,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_468",
+   "b": "FARAD_471",
+   "ncc": 0.954,
+   "overlap": 0.493,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_172",
+   "b": "FARAD_173",
+   "ncc": 0.931,
+   "overlap": 0.492,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_282",
+   "b": "FARAD_283",
+   "ncc": 0.973,
+   "overlap": 0.492,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_48",
+   "b": "MiniSAR_52",
+   "ncc": 0.999,
+   "overlap": 0.492,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_338",
+   "b": "FARAD_339",
+   "ncc": 0.96,
+   "overlap": 0.491,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_358",
+   "b": "FARAD_359",
+   "ncc": 0.987,
+   "overlap": 0.491,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_155",
+   "b": "FARAD_167",
+   "ncc": 0.969,
+   "overlap": 0.49,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_581",
+   "b": "FARAD_582",
+   "ncc": 0.965,
+   "overlap": 0.49,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_208",
+   "b": "FARAD_211",
+   "ncc": 0.986,
+   "overlap": 0.489,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_296",
+   "b": "FARAD_297",
+   "ncc": 0.948,
+   "overlap": 0.489,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_108",
+   "b": "FARAD_109",
+   "ncc": 0.972,
+   "overlap": 0.488,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_127",
+   "b": "FARAD_131",
+   "ncc": 0.977,
+   "overlap": 0.488,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_43",
+   "b": "MiniSAR_44",
+   "ncc": 0.998,
+   "overlap": 0.488,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_161",
+   "b": "FARAD_163",
+   "ncc": 0.997,
+   "overlap": 0.487,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_269",
+   "b": "FARAD_272",
+   "ncc": 0.996,
+   "overlap": 0.487,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_84",
+   "b": "FARAD_86",
+   "ncc": 0.997,
+   "overlap": 0.486,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_509",
+   "b": "FARAD_510",
+   "ncc": 0.999,
+   "overlap": 0.484,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_398",
+   "b": "FARAD_399",
+   "ncc": 0.993,
+   "overlap": 0.483,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_48",
+   "b": "FARAD_50",
+   "ncc": 0.976,
+   "overlap": 0.483,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_582",
+   "b": "FARAD_583",
+   "ncc": 0.987,
+   "overlap": 0.482,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_207",
+   "b": "FARAD_208",
+   "ncc": 0.936,
+   "overlap": 0.48,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_518",
+   "b": "FARAD_519",
+   "ncc": 0.961,
+   "overlap": 0.478,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_440",
+   "b": "FARAD_442",
+   "ncc": 0.966,
+   "overlap": 0.477,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_508",
+   "b": "FARAD_513",
+   "ncc": 0.924,
+   "overlap": 0.477,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_552",
+   "b": "FARAD_557",
+   "ncc": 0.958,
+   "overlap": 0.476,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_274",
+   "b": "FARAD_275",
+   "ncc": 0.866,
+   "overlap": 0.475,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_512",
+   "b": "FARAD_514",
+   "ncc": 0.997,
+   "overlap": 0.472,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_406",
+   "b": "FARAD_409",
+   "ncc": 0.939,
+   "overlap": 0.471,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_619",
+   "b": "FARAD_620",
+   "ncc": 0.999,
+   "overlap": 0.471,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_213",
+   "b": "FARAD_218",
+   "ncc": 0.946,
+   "overlap": 0.469,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_414",
+   "b": "FARAD_417",
+   "ncc": 0.964,
+   "overlap": 0.469,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_73",
+   "b": "MiniSAR_77",
+   "ncc": 0.999,
+   "overlap": 0.469,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_164",
+   "b": "FARAD_170",
+   "ncc": 0.999,
+   "overlap": 0.467,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_325",
+   "b": "FARAD_331",
+   "ncc": 0.963,
+   "overlap": 0.467,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_34",
+   "b": "FARAD_37",
+   "ncc": 0.993,
+   "overlap": 0.467,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_95",
+   "b": "FARAD_96",
+   "ncc": 0.993,
+   "overlap": 0.464,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_484",
+   "b": "FARAD_505",
+   "ncc": 0.975,
+   "overlap": 0.463,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_544",
+   "b": "FARAD_552",
+   "ncc": 0.998,
+   "overlap": 0.463,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_270",
+   "b": "FARAD_275",
+   "ncc": 0.991,
+   "overlap": 0.461,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_86",
+   "b": "MiniSAR_89",
+   "ncc": 0.999,
+   "overlap": 0.46,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_516",
+   "b": "FARAD_532",
+   "ncc": 0.982,
+   "overlap": 0.459,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_161",
+   "b": "FARAD_166",
+   "ncc": 0.957,
+   "overlap": 0.456,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_393",
+   "b": "FARAD_394",
+   "ncc": 0.946,
+   "overlap": 0.456,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_119",
+   "b": "FARAD_120",
+   "ncc": 0.97,
+   "overlap": 0.455,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_589",
+   "b": "FARAD_593",
+   "ncc": 0.985,
+   "overlap": 0.455,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_271",
+   "b": "FARAD_274",
+   "ncc": 0.995,
+   "overlap": 0.455,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_104",
+   "b": "FARAD_105",
+   "ncc": 0.965,
+   "overlap": 0.454,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_200",
+   "b": "FARAD_203",
+   "ncc": 0.965,
+   "overlap": 0.453,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_87",
+   "b": "FARAD_90",
+   "ncc": 0.992,
+   "overlap": 0.453,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_534",
+   "b": "FARAD_540",
+   "ncc": 0.994,
+   "overlap": 0.452,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_401",
+   "b": "FARAD_406",
+   "ncc": 0.98,
+   "overlap": 0.451,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_24",
+   "b": "MiniSAR_37",
+   "ncc": 0.998,
+   "overlap": 0.451,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_51",
+   "b": "MiniSAR_52",
+   "ncc": 1.0,
+   "overlap": 0.451,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_407",
+   "b": "FARAD_408",
+   "ncc": 0.975,
+   "overlap": 0.45,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_577",
+   "b": "FARAD_578",
+   "ncc": 0.972,
+   "overlap": 0.449,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_506",
+   "b": "FARAD_507",
+   "ncc": 0.997,
+   "overlap": 0.444,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_434",
+   "b": "FARAD_444",
+   "ncc": 0.913,
+   "overlap": 0.443,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_547",
+   "b": "FARAD_549",
+   "ncc": 0.954,
+   "overlap": 0.442,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_172",
+   "b": "FARAD_174",
+   "ncc": 0.954,
+   "overlap": 0.441,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_441",
+   "b": "FARAD_443",
+   "ncc": 0.905,
+   "overlap": 0.441,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_470",
+   "b": "FARAD_484",
+   "ncc": 0.987,
+   "overlap": 0.441,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_580",
+   "b": "FARAD_581",
+   "ncc": 0.997,
+   "overlap": 0.441,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_314",
+   "b": "FARAD_315",
+   "ncc": 0.953,
+   "overlap": 0.439,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_614",
+   "b": "FARAD_617",
+   "ncc": 0.988,
+   "overlap": 0.439,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_89",
+   "b": "FARAD_98",
+   "ncc": 0.996,
+   "overlap": 0.439,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_76",
+   "b": "MiniSAR_79",
+   "ncc": 0.999,
+   "overlap": 0.439,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_492",
+   "b": "FARAD_496",
+   "ncc": 0.982,
+   "overlap": 0.438,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_498",
+   "b": "FARAD_500",
+   "ncc": 0.816,
+   "overlap": 0.438,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_209",
+   "b": "FARAD_210",
+   "ncc": 0.997,
+   "overlap": 0.437,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_536",
+   "b": "FARAD_537",
+   "ncc": 0.966,
+   "overlap": 0.437,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_351",
+   "b": "FARAD_353",
+   "ncc": 0.962,
+   "overlap": 0.436,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_163",
+   "b": "FARAD_165",
+   "ncc": 0.991,
+   "overlap": 0.436,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_104",
+   "b": "FARAD_106",
+   "ncc": 0.987,
+   "overlap": 0.435,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_18",
+   "b": "FARAD_19",
+   "ncc": 0.99,
+   "overlap": 0.434,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_181",
+   "b": "FARAD_188",
+   "ncc": 0.994,
+   "overlap": 0.434,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_277",
+   "b": "FARAD_278",
+   "ncc": 0.956,
+   "overlap": 0.434,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_524",
+   "b": "FARAD_525",
+   "ncc": 0.97,
+   "overlap": 0.434,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_311",
+   "b": "FARAD_313",
+   "ncc": 0.999,
+   "overlap": 0.432,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_411",
+   "b": "FARAD_414",
+   "ncc": 0.933,
+   "overlap": 0.431,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_100",
+   "b": "FARAD_101",
+   "ncc": 0.978,
+   "overlap": 0.43,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_403",
+   "b": "FARAD_405",
+   "ncc": 0.987,
+   "overlap": 0.43,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_43",
+   "b": "FARAD_45",
+   "ncc": 0.974,
+   "overlap": 0.43,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_186",
+   "b": "FARAD_187",
+   "ncc": 0.937,
+   "overlap": 0.429,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_323",
+   "b": "FARAD_328",
+   "ncc": 0.919,
+   "overlap": 0.429,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_583",
+   "b": "FARAD_584",
+   "ncc": 0.956,
+   "overlap": 0.429,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_303",
+   "b": "FARAD_304",
+   "ncc": 0.968,
+   "overlap": 0.427,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_507",
+   "b": "FARAD_508",
+   "ncc": 0.986,
+   "overlap": 0.427,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_30",
+   "b": "MiniSAR_37",
+   "ncc": 0.998,
+   "overlap": 0.427,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_234",
+   "b": "FARAD_236",
+   "ncc": 0.998,
+   "overlap": 0.427,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_316",
+   "b": "FARAD_318",
+   "ncc": 0.998,
+   "overlap": 0.426,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_497",
+   "b": "FARAD_498",
+   "ncc": 0.969,
+   "overlap": 0.424,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_102",
+   "b": "FARAD_103",
+   "ncc": 0.998,
+   "overlap": 0.422,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_316",
+   "b": "FARAD_317",
+   "ncc": 0.964,
+   "overlap": 0.422,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_191",
+   "b": "FARAD_194",
+   "ncc": 0.994,
+   "overlap": 0.421,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_241",
+   "b": "FARAD_244",
+   "ncc": 0.982,
+   "overlap": 0.421,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_124",
+   "b": "FARAD_125",
+   "ncc": 0.998,
+   "overlap": 0.417,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_441",
+   "b": "FARAD_442",
+   "ncc": 0.926,
+   "overlap": 0.415,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_156",
+   "b": "FARAD_159",
+   "ncc": 0.96,
+   "overlap": 0.414,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_537",
+   "b": "FARAD_538",
+   "ncc": 0.975,
+   "overlap": 0.414,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_547",
+   "b": "FARAD_556",
+   "ncc": 0.978,
+   "overlap": 0.414,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_453",
+   "b": "FARAD_454",
+   "ncc": 0.992,
+   "overlap": 0.414,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_251",
+   "b": "FARAD_256",
+   "ncc": 0.998,
+   "overlap": 0.413,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_306",
+   "b": "FARAD_312",
+   "ncc": 0.992,
+   "overlap": 0.412,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_415",
+   "b": "FARAD_418",
+   "ncc": 0.988,
+   "overlap": 0.411,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_436",
+   "b": "FARAD_439",
+   "ncc": 0.975,
+   "overlap": 0.411,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_123",
+   "b": "FARAD_125",
+   "ncc": 0.984,
+   "overlap": 0.41,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_185",
+   "b": "FARAD_189",
+   "ncc": 0.996,
+   "overlap": 0.41,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_452",
+   "b": "FARAD_453",
+   "ncc": 0.983,
+   "overlap": 0.41,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_521",
+   "b": "FARAD_522",
+   "ncc": 0.991,
+   "overlap": 0.409,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_166",
+   "b": "FARAD_168",
+   "ncc": 0.963,
+   "overlap": 0.409,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_49",
+   "b": "FARAD_51",
+   "ncc": 0.946,
+   "overlap": 0.408,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_83",
+   "b": "FARAD_95",
+   "ncc": 0.998,
+   "overlap": 0.406,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_83",
+   "b": "MiniSAR_87",
+   "ncc": 1.0,
+   "overlap": 0.406,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_184",
+   "b": "FARAD_185",
+   "ncc": 0.99,
+   "overlap": 0.405,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "FARAD_27",
+   "b": "FARAD_28",
+   "ncc": 0.99,
+   "overlap": 0.404,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_46",
+   "b": "FARAD_51",
+   "ncc": 0.999,
+   "overlap": 0.404,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_177",
+   "b": "FARAD_189",
+   "ncc": 0.97,
+   "overlap": 0.404,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_248",
+   "b": "FARAD_250",
+   "ncc": 0.957,
+   "overlap": 0.403,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_92",
+   "b": "MiniSAR_93",
+   "ncc": 1.0,
+   "overlap": 0.403,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_382",
+   "b": "FARAD_384",
+   "ncc": 0.984,
+   "overlap": 0.402,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_280",
+   "b": "FARAD_281",
+   "ncc": 0.994,
+   "overlap": 0.401,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_169",
+   "b": "FARAD_170",
+   "ncc": 0.956,
+   "overlap": 0.401,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_386",
+   "b": "FARAD_388",
+   "ncc": 0.974,
+   "overlap": 0.398,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_367",
+   "b": "FARAD_370",
+   "ncc": 0.98,
+   "overlap": 0.397,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_117",
+   "b": "FARAD_118",
+   "ncc": 0.922,
+   "overlap": 0.396,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_365",
+   "b": "FARAD_370",
+   "ncc": 0.999,
+   "overlap": 0.396,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_410",
+   "b": "FARAD_413",
+   "ncc": 0.98,
+   "overlap": 0.396,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_11",
+   "b": "FARAD_9",
+   "ncc": 0.999,
+   "overlap": 0.395,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_370",
+   "b": "FARAD_373",
+   "ncc": 0.991,
+   "overlap": 0.395,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_232",
+   "b": "FARAD_240",
+   "ncc": 0.998,
+   "overlap": 0.394,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_424",
+   "b": "FARAD_426",
+   "ncc": 0.993,
+   "overlap": 0.392,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_416",
+   "b": "FARAD_430",
+   "ncc": 0.955,
+   "overlap": 0.391,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_607",
+   "b": "FARAD_609",
+   "ncc": 0.997,
+   "overlap": 0.391,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_278",
+   "b": "FARAD_280",
+   "ncc": 0.991,
+   "overlap": 0.391,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_516",
+   "b": "FARAD_517",
+   "ncc": 0.953,
+   "overlap": 0.389,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_328",
+   "b": "FARAD_339",
+   "ncc": 0.905,
+   "overlap": 0.388,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_476",
+   "b": "FARAD_478",
+   "ncc": 0.979,
+   "overlap": 0.387,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_4",
+   "b": "MiniSAR_5",
+   "ncc": 0.999,
+   "overlap": 0.387,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_90",
+   "b": "MiniSAR_91",
+   "ncc": 0.998,
+   "overlap": 0.387,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_305",
+   "b": "FARAD_306",
+   "ncc": 0.972,
+   "overlap": 0.381,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_593",
+   "b": "FARAD_594",
+   "ncc": 0.908,
+   "overlap": 0.38,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_199",
+   "b": "FARAD_214",
+   "ncc": 0.999,
+   "overlap": 0.379,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_456",
+   "b": "FARAD_457",
+   "ncc": 0.985,
+   "overlap": 0.379,
+   "via": "vehicles",
+   "n_vehicles": 9
+  },
+  {
+   "a": "FARAD_183",
+   "b": "FARAD_186",
+   "ncc": 0.998,
+   "overlap": 0.377,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_544",
+   "b": "FARAD_548",
+   "ncc": 0.977,
+   "overlap": 0.377,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_112",
+   "b": "FARAD_114",
+   "ncc": 0.984,
+   "overlap": 0.375,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_222",
+   "b": "FARAD_224",
+   "ncc": 0.994,
+   "overlap": 0.375,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_462",
+   "b": "FARAD_465",
+   "ncc": 0.958,
+   "overlap": 0.375,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_63",
+   "b": "MiniSAR_64",
+   "ncc": 0.999,
+   "overlap": 0.375,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_13",
+   "b": "MiniSAR_22",
+   "ncc": 0.999,
+   "overlap": 0.375,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "MiniSAR_21",
+   "b": "MiniSAR_22",
+   "ncc": 0.999,
+   "overlap": 0.374,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_321",
+   "b": "FARAD_322",
+   "ncc": 0.986,
+   "overlap": 0.374,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_338",
+   "b": "FARAD_343",
+   "ncc": 0.984,
+   "overlap": 0.373,
+   "via": "vehicles",
+   "n_vehicles": 9
+  },
+  {
+   "a": "FARAD_551",
+   "b": "FARAD_553",
+   "ncc": 0.992,
+   "overlap": 0.372,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_573",
+   "b": "FARAD_575",
+   "ncc": 0.986,
+   "overlap": 0.37,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_399",
+   "b": "FARAD_402",
+   "ncc": 0.939,
+   "overlap": 0.369,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_548",
+   "b": "FARAD_552",
+   "ncc": 0.985,
+   "overlap": 0.368,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_10",
+   "b": "FARAD_8",
+   "ncc": 0.989,
+   "overlap": 0.368,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_364",
+   "b": "FARAD_366",
+   "ncc": 0.979,
+   "overlap": 0.368,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_482",
+   "b": "FARAD_483",
+   "ncc": 0.98,
+   "overlap": 0.368,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "MiniSAR_92",
+   "b": "MiniSAR_98",
+   "ncc": 0.999,
+   "overlap": 0.367,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_130",
+   "b": "FARAD_131",
+   "ncc": 0.995,
+   "overlap": 0.367,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_461",
+   "b": "FARAD_514",
+   "ncc": 0.911,
+   "overlap": 0.366,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_606",
+   "b": "FARAD_610",
+   "ncc": 0.991,
+   "overlap": 0.366,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_345",
+   "b": "FARAD_348",
+   "ncc": 0.996,
+   "overlap": 0.362,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_392",
+   "b": "FARAD_394",
+   "ncc": 0.981,
+   "overlap": 0.361,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_587",
+   "b": "FARAD_591",
+   "ncc": 0.985,
+   "overlap": 0.361,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_354",
+   "b": "FARAD_356",
+   "ncc": 0.995,
+   "overlap": 0.36,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_211",
+   "b": "FARAD_213",
+   "ncc": 0.977,
+   "overlap": 0.359,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_30",
+   "b": "MiniSAR_33",
+   "ncc": 0.998,
+   "overlap": 0.359,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_168",
+   "b": "FARAD_169",
+   "ncc": 0.992,
+   "overlap": 0.357,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_351",
+   "b": "FARAD_354",
+   "ncc": 0.983,
+   "overlap": 0.356,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_367",
+   "b": "FARAD_368",
+   "ncc": 0.984,
+   "overlap": 0.355,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_177",
+   "b": "FARAD_188",
+   "ncc": 0.998,
+   "overlap": 0.354,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_230",
+   "b": "FARAD_234",
+   "ncc": 0.958,
+   "overlap": 0.354,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_35",
+   "b": "FARAD_36",
+   "ncc": 0.996,
+   "overlap": 0.348,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_35",
+   "b": "FARAD_44",
+   "ncc": 0.917,
+   "overlap": 0.342,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_51",
+   "b": "MiniSAR_53",
+   "ncc": 0.998,
+   "overlap": 0.342,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_18",
+   "b": "FARAD_22",
+   "ncc": 0.999,
+   "overlap": 0.341,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_347",
+   "b": "FARAD_352",
+   "ncc": 0.974,
+   "overlap": 0.34,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_13",
+   "b": "MiniSAR_17",
+   "ncc": 0.999,
+   "overlap": 0.338,
+   "via": "scan"
+  },
+  {
+   "a": "MiniSAR_11",
+   "b": "MiniSAR_7",
+   "ncc": 0.999,
+   "overlap": 0.338,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_587",
+   "b": "FARAD_588",
+   "ncc": 0.985,
+   "overlap": 0.336,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_74",
+   "b": "FARAD_76",
+   "ncc": 0.986,
+   "overlap": 0.336,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "MiniSAR_33",
+   "b": "MiniSAR_34",
+   "ncc": 0.999,
+   "overlap": 0.333,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_535",
+   "b": "FARAD_539",
+   "ncc": 0.999,
+   "overlap": 0.332,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_185",
+   "b": "FARAD_188",
+   "ncc": 0.99,
+   "overlap": 0.33,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_542",
+   "b": "FARAD_546",
+   "ncc": 0.978,
+   "overlap": 0.33,
+   "via": "vehicles",
+   "n_vehicles": 7
+  },
+  {
+   "a": "FARAD_400",
+   "b": "FARAD_403",
+   "ncc": 0.988,
+   "overlap": 0.326,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_262",
+   "b": "FARAD_263",
+   "ncc": 0.989,
+   "overlap": 0.325,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_334",
+   "b": "FARAD_337",
+   "ncc": 0.952,
+   "overlap": 0.325,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_398",
+   "b": "FARAD_402",
+   "ncc": 0.964,
+   "overlap": 0.324,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_83",
+   "b": "FARAD_85",
+   "ncc": 0.993,
+   "overlap": 0.324,
+   "via": "vehicles",
+   "n_vehicles": 8
+  },
+  {
+   "a": "FARAD_596",
+   "b": "FARAD_600",
+   "ncc": 0.974,
+   "overlap": 0.322,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_144",
+   "b": "FARAD_146",
+   "ncc": 0.983,
+   "overlap": 0.322,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_436",
+   "b": "FARAD_441",
+   "ncc": 0.998,
+   "overlap": 0.32,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_317",
+   "b": "FARAD_318",
+   "ncc": 0.96,
+   "overlap": 0.319,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_138",
+   "b": "FARAD_144",
+   "ncc": 0.982,
+   "overlap": 0.319,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_568",
+   "b": "FARAD_575",
+   "ncc": 0.981,
+   "overlap": 0.319,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_44",
+   "b": "MiniSAR_45",
+   "ncc": 0.999,
+   "overlap": 0.318,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "MiniSAR_3",
+   "b": "MiniSAR_4",
+   "ncc": 0.999,
+   "overlap": 0.316,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_90",
+   "b": "FARAD_91",
+   "ncc": 0.982,
+   "overlap": 0.312,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_120",
+   "b": "FARAD_121",
+   "ncc": 0.996,
+   "overlap": 0.311,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_84",
+   "b": "MiniSAR_85",
+   "ncc": 0.999,
+   "overlap": 0.31,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_69",
+   "b": "FARAD_70",
+   "ncc": 0.997,
+   "overlap": 0.307,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_328",
+   "b": "FARAD_333",
+   "ncc": 0.998,
+   "overlap": 0.305,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "MiniSAR_19",
+   "b": "MiniSAR_20",
+   "ncc": 0.999,
+   "overlap": 0.305,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "FARAD_568",
+   "b": "FARAD_573",
+   "ncc": 0.993,
+   "overlap": 0.304,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_56",
+   "b": "MiniSAR_57",
+   "ncc": 0.999,
+   "overlap": 0.303,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_193",
+   "b": "FARAD_195",
+   "ncc": 0.969,
+   "overlap": 0.302,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_447",
+   "b": "FARAD_448",
+   "ncc": 0.959,
+   "overlap": 0.302,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_334",
+   "b": "FARAD_336",
+   "ncc": 0.968,
+   "overlap": 0.299,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_140",
+   "b": "FARAD_141",
+   "ncc": 0.995,
+   "overlap": 0.298,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_82",
+   "b": "MiniSAR_84",
+   "ncc": 0.999,
+   "overlap": 0.297,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_487",
+   "b": "FARAD_489",
+   "ncc": 0.992,
+   "overlap": 0.296,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "MiniSAR_60",
+   "b": "MiniSAR_67",
+   "ncc": 0.999,
+   "overlap": 0.292,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_10",
+   "b": "FARAD_9",
+   "ncc": 0.98,
+   "overlap": 0.292,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "MiniSAR_57",
+   "b": "MiniSAR_58",
+   "ncc": 0.999,
+   "overlap": 0.292,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_164",
+   "b": "FARAD_169",
+   "ncc": 0.953,
+   "overlap": 0.291,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_504",
+   "b": "FARAD_510",
+   "ncc": 0.991,
+   "overlap": 0.291,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_344",
+   "b": "FARAD_351",
+   "ncc": 0.993,
+   "overlap": 0.289,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "MiniSAR_27",
+   "b": "MiniSAR_28",
+   "ncc": 0.998,
+   "overlap": 0.288,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "MiniSAR_48",
+   "b": "MiniSAR_51",
+   "ncc": 0.999,
+   "overlap": 0.288,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_348",
+   "b": "FARAD_354",
+   "ncc": 0.993,
+   "overlap": 0.286,
+   "via": "scan"
+  },
+  {
+   "a": "FARAD_278",
+   "b": "FARAD_282",
+   "ncc": 0.991,
+   "overlap": 0.286,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_207",
+   "b": "FARAD_213",
+   "ncc": 0.998,
+   "overlap": 0.285,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_355",
+   "b": "FARAD_357",
+   "ncc": 0.993,
+   "overlap": 0.283,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "MiniSAR_44",
+   "b": "MiniSAR_46",
+   "ncc": 0.998,
+   "overlap": 0.283,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_181",
+   "b": "FARAD_189",
+   "ncc": 0.993,
+   "overlap": 0.282,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_85",
+   "b": "FARAD_95",
+   "ncc": 0.993,
+   "overlap": 0.282,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_331",
+   "b": "FARAD_333",
+   "ncc": 0.981,
+   "overlap": 0.281,
+   "via": "vehicles",
+   "n_vehicles": 6
+  },
+  {
+   "a": "FARAD_6",
+   "b": "FARAD_7",
+   "ncc": 0.996,
+   "overlap": 0.281,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_207",
+   "b": "FARAD_211",
+   "ncc": 0.973,
+   "overlap": 0.277,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_454",
+   "b": "FARAD_455",
+   "ncc": 0.998,
+   "overlap": 0.277,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_210",
+   "b": "FARAD_216",
+   "ncc": 0.994,
+   "overlap": 0.276,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "MiniSAR_23",
+   "b": "MiniSAR_34",
+   "ncc": 0.999,
+   "overlap": 0.275,
+   "via": "vehicles",
+   "n_vehicles": 7
+  },
+  {
+   "a": "FARAD_366",
+   "b": "FARAD_376",
+   "ncc": 0.996,
+   "overlap": 0.274,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_264",
+   "b": "FARAD_265",
+   "ncc": 0.974,
+   "overlap": 0.273,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_511",
+   "b": "FARAD_513",
+   "ncc": 0.998,
+   "overlap": 0.272,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_162",
+   "b": "FARAD_164",
+   "ncc": 0.995,
+   "overlap": 0.272,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_306",
+   "b": "FARAD_310",
+   "ncc": 0.995,
+   "overlap": 0.27,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "MiniSAR_74",
+   "b": "MiniSAR_77",
+   "ncc": 0.999,
+   "overlap": 0.269,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_301",
+   "b": "FARAD_304",
+   "ncc": 0.976,
+   "overlap": 0.268,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_549",
+   "b": "FARAD_556",
+   "ncc": 0.992,
+   "overlap": 0.268,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "MiniSAR_28",
+   "b": "MiniSAR_29",
+   "ncc": 0.998,
+   "overlap": 0.266,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_436",
+   "b": "FARAD_440",
+   "ncc": 0.993,
+   "overlap": 0.263,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_416",
+   "b": "FARAD_425",
+   "ncc": 0.992,
+   "overlap": 0.261,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_318",
+   "b": "FARAD_319",
+   "ncc": 0.988,
+   "overlap": 0.261,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "MiniSAR_41",
+   "b": "MiniSAR_43",
+   "ncc": 0.998,
+   "overlap": 0.261,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_1",
+   "b": "FARAD_3",
+   "ncc": 0.989,
+   "overlap": 0.256,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_603",
+   "b": "FARAD_611",
+   "ncc": 0.966,
+   "overlap": 0.253,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_469",
+   "b": "FARAD_471",
+   "ncc": 0.993,
+   "overlap": 0.252,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_592",
+   "b": "FARAD_616",
+   "ncc": 0.987,
+   "overlap": 0.251,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_49",
+   "b": "MiniSAR_52",
+   "ncc": 0.999,
+   "overlap": 0.25,
+   "via": "vehicles",
+   "n_vehicles": 8
+  },
+  {
+   "a": "FARAD_184",
+   "b": "FARAD_188",
+   "ncc": 0.999,
+   "overlap": 0.248,
+   "via": "vehicles",
+   "n_vehicles": 7
+  },
+  {
+   "a": "FARAD_520",
+   "b": "FARAD_522",
+   "ncc": 0.995,
+   "overlap": 0.247,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_68",
+   "b": "FARAD_70",
+   "ncc": 0.994,
+   "overlap": 0.245,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_492",
+   "b": "FARAD_494",
+   "ncc": 0.956,
+   "overlap": 0.241,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_468",
+   "b": "FARAD_469",
+   "ncc": 0.984,
+   "overlap": 0.236,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_501",
+   "b": "FARAD_503",
+   "ncc": 0.992,
+   "overlap": 0.235,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_8",
+   "b": "FARAD_9",
+   "ncc": 0.997,
+   "overlap": 0.235,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_71",
+   "b": "FARAD_73",
+   "ncc": 0.995,
+   "overlap": 0.233,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_546",
+   "b": "FARAD_555",
+   "ncc": 0.98,
+   "overlap": 0.232,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_128",
+   "b": "FARAD_130",
+   "ncc": 0.993,
+   "overlap": 0.23,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_422",
+   "b": "FARAD_424",
+   "ncc": 0.992,
+   "overlap": 0.228,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_307",
+   "b": "FARAD_309",
+   "ncc": 0.999,
+   "overlap": 0.228,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "MiniSAR_91",
+   "b": "MiniSAR_94",
+   "ncc": 0.999,
+   "overlap": 0.227,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_182",
+   "b": "FARAD_185",
+   "ncc": 0.999,
+   "overlap": 0.226,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_520",
+   "b": "FARAD_525",
+   "ncc": 0.996,
+   "overlap": 0.223,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_66",
+   "b": "MiniSAR_67",
+   "ncc": 0.999,
+   "overlap": 0.223,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_494",
+   "b": "FARAD_496",
+   "ncc": 0.989,
+   "overlap": 0.222,
+   "via": "vehicles",
+   "n_vehicles": 5
+  },
+  {
+   "a": "FARAD_545",
+   "b": "FARAD_548",
+   "ncc": 0.997,
+   "overlap": 0.222,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_155",
+   "b": "FARAD_164",
+   "ncc": 0.984,
+   "overlap": 0.22,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_352",
+   "b": "FARAD_357",
+   "ncc": 0.967,
+   "overlap": 0.219,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_277",
+   "b": "FARAD_283",
+   "ncc": 0.981,
+   "overlap": 0.219,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "MiniSAR_55",
+   "b": "MiniSAR_57",
+   "ncc": 0.999,
+   "overlap": 0.218,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_154",
+   "b": "FARAD_165",
+   "ncc": 0.997,
+   "overlap": 0.217,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_581",
+   "b": "FARAD_620",
+   "ncc": 0.998,
+   "overlap": 0.208,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_91",
+   "b": "FARAD_93",
+   "ncc": 0.981,
+   "overlap": 0.203,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_318",
+   "b": "FARAD_320",
+   "ncc": 0.996,
+   "overlap": 0.203,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_534",
+   "b": "FARAD_538",
+   "ncc": 0.969,
+   "overlap": 0.196,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "MiniSAR_58",
+   "b": "MiniSAR_59",
+   "ncc": 0.999,
+   "overlap": 0.196,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_232",
+   "b": "FARAD_241",
+   "ncc": 0.988,
+   "overlap": 0.195,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_449",
+   "b": "FARAD_451",
+   "ncc": 0.988,
+   "overlap": 0.195,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_191",
+   "b": "FARAD_195",
+   "ncc": 0.999,
+   "overlap": 0.194,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_144",
+   "b": "FARAD_148",
+   "ncc": 0.996,
+   "overlap": 0.194,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_14",
+   "b": "MiniSAR_21",
+   "ncc": 0.998,
+   "overlap": 0.193,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_123",
+   "b": "FARAD_124",
+   "ncc": 0.986,
+   "overlap": 0.192,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_10",
+   "b": "FARAD_11",
+   "ncc": 0.979,
+   "overlap": 0.187,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_439",
+   "b": "FARAD_441",
+   "ncc": 0.982,
+   "overlap": 0.186,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_206",
+   "b": "FARAD_207",
+   "ncc": 0.997,
+   "overlap": 0.182,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_231",
+   "b": "FARAD_243",
+   "ncc": 0.989,
+   "overlap": 0.181,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_45",
+   "b": "MiniSAR_46",
+   "ncc": 0.999,
+   "overlap": 0.176,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "MiniSAR_52",
+   "b": "MiniSAR_53",
+   "ncc": 0.998,
+   "overlap": 0.172,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_112",
+   "b": "FARAD_116",
+   "ncc": 0.995,
+   "overlap": 0.171,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_548",
+   "b": "FARAD_554",
+   "ncc": 0.994,
+   "overlap": 0.166,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_465",
+   "b": "FARAD_507",
+   "ncc": 0.962,
+   "overlap": 0.164,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_14",
+   "b": "MiniSAR_22",
+   "ncc": 0.999,
+   "overlap": 0.164,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_83",
+   "b": "FARAD_96",
+   "ncc": 0.993,
+   "overlap": 0.162,
+   "via": "vehicles",
+   "n_vehicles": 4
+  },
+  {
+   "a": "FARAD_111",
+   "b": "FARAD_114",
+   "ncc": 0.998,
+   "overlap": 0.16,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_153",
+   "b": "FARAD_165",
+   "ncc": 0.979,
+   "overlap": 0.16,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_273",
+   "b": "FARAD_284",
+   "ncc": 0.999,
+   "overlap": 0.158,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_162",
+   "b": "FARAD_170",
+   "ncc": 0.994,
+   "overlap": 0.158,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_328",
+   "b": "FARAD_338",
+   "ncc": 0.978,
+   "overlap": 0.153,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_19",
+   "b": "FARAD_21",
+   "ncc": 0.988,
+   "overlap": 0.149,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_580",
+   "b": "FARAD_620",
+   "ncc": 0.997,
+   "overlap": 0.139,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_319",
+   "b": "FARAD_320",
+   "ncc": 0.996,
+   "overlap": 0.136,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_463",
+   "b": "FARAD_513",
+   "ncc": 0.971,
+   "overlap": 0.136,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_285",
+   "b": "FARAD_286",
+   "ncc": 0.982,
+   "overlap": 0.13,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_344",
+   "b": "FARAD_353",
+   "ncc": 0.982,
+   "overlap": 0.13,
+   "via": "vehicles",
+   "n_vehicles": 2
+  },
+  {
+   "a": "FARAD_446",
+   "b": "FARAD_448",
+   "ncc": 0.962,
+   "overlap": 0.123,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_606",
+   "b": "FARAD_612",
+   "ncc": 0.955,
+   "overlap": 0.122,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_184",
+   "b": "FARAD_189",
+   "ncc": 0.978,
+   "overlap": 0.098,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_323",
+   "b": "FARAD_339",
+   "ncc": 0.998,
+   "overlap": 0.089,
+   "via": "vehicles",
+   "n_vehicles": 3
+  },
+  {
+   "a": "FARAD_316",
+   "b": "FARAD_319",
+   "ncc": 0.983,
+   "overlap": 0.072,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "MiniSAR_43",
+   "b": "MiniSAR_45",
+   "ncc": 0.999,
+   "overlap": 0.065,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_480",
+   "b": "FARAD_485",
+   "ncc": 0.996,
+   "overlap": 0.064,
+   "via": "vehicles",
+   "n_vehicles": 1
+  },
+  {
+   "a": "FARAD_586",
+   "b": "FARAD_616",
+   "ncc": 0.956,
+   "overlap": 0.032,
+   "via": "vehicles",
+   "n_vehicles": 1
+  }
+ ]
+}

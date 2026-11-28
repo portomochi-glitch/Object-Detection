@@ -19,6 +19,7 @@ from the config, falling back to the xml resolution.
 """
 from __future__ import annotations
 
+import json
 import shutil
 import zipfile
 from pathlib import Path
@@ -97,13 +98,17 @@ def list_items(cfg: dict) -> list[Item]:
         raise FileNotFoundError(f"SIVED not found at {root}. Run: sarvd download sived --dest {root.parent}")
     spacing_by_source = {**DEFAULT_SPACING, **(cfg.get("spacing_by_source") or {})}
     override = cfg.get("pixel_spacing")
+    # optional re-split: JSON {stem: train|val|test}, e.g. configs/splits/sived_scene_split.json
+    # (scene-grouped, see scripts/sived_leak_check.py); stems not listed keep the official split
+    resplit = json.loads(Path(cfg["split_file"]).read_text()) if cfg.get("split_file") else {}
     items = []
     for split_dir in sorted((root / "ImageSets" / "images").iterdir()):
-        split = SPLITS.get(split_dir.name)
-        if split is None:
+        official = SPLITS.get(split_dir.name)
+        if official is None:
             continue
         for img in sorted(split_dir.glob("*.jpg")):
-            lbl = root / "ImageSets" / "labelTxt" / split_dir.name / f"{img.stem}.txt"
+            split = SPLITS.get(resplit.get(img.stem, official), official)
+            lbl = root / "ImageSets" / "labelTxt" / split_dir.name / f"{img.stem}.txt"  # files stay in official folders
             xml = root / "Annotations" / f"{img.stem}.xml"
             meta = read_sived_xml(xml) if xml.exists() else {}
             src = meta.get("source") or img.stem.split("_")[0]

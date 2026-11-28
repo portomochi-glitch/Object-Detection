@@ -43,6 +43,19 @@ def _items(cfg, task) -> list[Item]:
     return items
 
 
+def _subsets(task) -> dict[str, set[str]]:
+    """``subsets: {name: {exclude: <file of image stems, one per line, # comments>}}`` in an accuracy
+    task -> extra AP columns ``AP50@<spacing>{name}`` computed on the remaining test images."""
+    out = {}
+    for name, spec in (task.get("subsets") or {}).items():
+        stems = set(spec.get("exclude_stems") or [])
+        if spec.get("exclude"):
+            lines = Path(spec["exclude"]).read_text().splitlines()
+            stems |= {ln.split("#")[0].strip() for ln in lines if ln.split("#")[0].strip()}
+        out[name] = stems
+    return out
+
+
 def _speed(det: TiledDetector, items: list[Item], task: dict) -> dict:
     import torch
 
@@ -170,15 +183,21 @@ def run_bench(bench_path: str | Path, only: list[str] | None = None, train_missi
         if "accuracy" in tasks:
             t = tasks["accuracy"]
             items = _items(cfg, t)
+            subsets = _subsets(t)
             for ts in t.get("target_spacings", [cfg["predict"]["target_spacing"]]):
                 r = run_eval(det, items, edir / f"accuracy_{ts}", ts, cfg["data"]["classes"], cfg["data"].get("class_map", {}),
-                             cfg.get("normalize"), cfg["eval"]["iou_thr"], op_conf, save_vis=t.get("save_vis", 4))
+                             cfg.get("normalize"), cfg["eval"]["iou_thr"], op_conf, save_vis=t.get("save_vis", 4),
+                             subsets=subsets)
                 c = next(iter(r["per_class"].values()))
                 row[f"AP50@{ts}"] = round(r["mAP"], 4)
                 row[f"F1@{ts}"] = round(c["F1"], 4)
                 row[f"bestF1@{ts}"] = round(c["best_F1"], 4)
                 for s, v in r["per_source"].items():
                     row[f"AP50@{ts}[{s}]"] = round(v, 4)
+                for name, sub in r["subsets"].items():
+                    row[f"AP50@{ts}{{{name}}}"] = round(sub["mAP"], 4)
+                    for s, v in sub["per_source"].items():
+                        row[f"AP50@{ts}{{{name}}}[{s}]"] = round(v, 4)
         if "speed" in tasks:
             row.update(_speed(det, _items(cfg, tasks.get("accuracy", {})), tasks["speed"]))
         if "robustness" in tasks:

@@ -49,6 +49,8 @@ tasks:
     target_spacings: [0.15, 0.25, 0.35]
     limit: null                    # e.g. 30 for a quick run
     sources: null                  # e.g. [MSTAR] to score one sensor only
+    # extra AP50@<s>{clean} columns: official test minus images sharing ground with train/val
+    subsets: {clean: {exclude: configs/splits/sived_test_overlap.txt}}
   robustness:
     target_spacing: 0.25
     scenarios: [clean, moving_light, moving_heavy, sidelobes_rect, rfi_narrow, rfi_broad, ambiguity, noise]

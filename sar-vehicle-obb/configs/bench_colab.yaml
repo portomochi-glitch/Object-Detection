@@ -10,7 +10,10 @@ engines:
   - {id: rtmdet_r_s, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/mmrotate/rtmdet_r_s/weights/best.pth}
   - {id: cfar, engine: cfar, weights: /content/drive/MyDrive/sarvd_runs/obb/cfar/params.json}
 tasks:
-  accuracy: {target_spacings: [0.15, 0.25, 0.35]}
+  accuracy:
+    target_spacings: [0.15, 0.25, 0.35]
+    # official SIVED test minus the images that share ground with train/val -> AP50@<s>{clean} columns
+    subsets: {clean: {exclude: configs/splits/sived_test_overlap.txt}}
   robustness:
     target_spacing: 0.25
     scenarios: [clean, moving_light, moving_heavy, sidelobes_rect, rfi_narrow, rfi_broad, ambiguity, noise]
