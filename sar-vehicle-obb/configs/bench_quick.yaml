@@ -1,0 +1,19 @@
+# Quick sanity comparison (subset of the test set, short training). For real numbers use bench.yaml.
+#   sarvd bench -c configs/bench_quick.yaml
+config: configs/default.yaml
+out: runs/bench_quick
+device: 0
+batch: 8
+train_missing: true
+engines:
+  - {id: yolo26n, engine: ultralytics, weights: runs/obb/quick_n/weights/best.pt,
+     train: {model: offline/weights/yolo26n-obb.pt, epochs: 20}, cfg: {train: {name: quick_n}}}
+  - {id: rcn_r18, engine: native, weights: runs/native/quick_r18/weights/best.pt,
+     train: {epochs: 20}, cfg: {native: {name: quick_r18}}}
+  - {id: rtmdet_r_tiny, engine: mmrotate, weights: runs/mmrotate/quick_tiny/weights/best.pth,
+     train: {epochs: 24}, cfg: {mmrotate: {size: tiny, name: quick_tiny}}}
+  - {id: cfar, engine: cfar, weights: runs/obb/cfar/params.json, train: {}}
+tasks:
+  accuracy: {target_spacings: [0.15, 0.25], limit: 24}
+  robustness: {target_spacing: 0.15, scenarios: [clean, moving_heavy, sidelobes_rect, rfi_narrow, ambiguity], limit: 12}
+  speed: {target_spacing: 0.25, batch_sizes: [1, 8], warmup: 2, iters: 5, scene_px: 2048}

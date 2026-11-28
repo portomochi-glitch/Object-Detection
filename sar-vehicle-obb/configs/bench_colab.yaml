@@ -1,0 +1,17 @@
+# Colab comparison (weights trained by the notebook cells; --no-train skips missing ones).
+config: configs/colab.yaml
+out: /content/drive/MyDrive/sarvd_runs/bench
+device: 0
+batch: 16
+train_missing: false
+engines:
+  - {id: yolo26s, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/obb/yolo26s/weights/best.pt}
+  - {id: rcn_r18, engine: native, weights: /content/drive/MyDrive/sarvd_runs/native/rcn_r18/weights/best.pt}
+  - {id: rtmdet_r_s, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/mmrotate/rtmdet_r_s/weights/best.pth}
+  - {id: cfar, engine: cfar, weights: /content/drive/MyDrive/sarvd_runs/obb/cfar/params.json}
+tasks:
+  accuracy: {target_spacings: [0.15, 0.25, 0.35]}
+  robustness:
+    target_spacing: 0.25
+    scenarios: [clean, moving_light, moving_heavy, sidelobes_rect, rfi_narrow, rfi_broad, ambiguity, noise]
+  speed: {target_spacing: 0.25, batch_sizes: [1, 16], warmup: 5, iters: 30, scene_px: 4096}

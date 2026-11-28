@@ -1,0 +1,41 @@
+# Google Colab: data on the fast local disk (/content), runs on Google Drive (survive disconnects).
+#   sarvd <cmd> -c configs/colab.yaml ...
+_base_: default.yaml
+
+data:
+  root: /content/data/processed/sived_ms
+  sources:
+    - name: sived
+      format: sived
+      path: /content/data/raw/SIVED
+      spacing_by_source: {MSTAR: 0.202, FARAD: 0.1, MiniSAR: 0.1}
+
+train:                      # Ultralytics
+  model: yolo26s-obb.pt
+  epochs: 100
+  batch: 32                 # T4 16 GB at 512 px
+  workers: 2                # Colab has 2 CPU cores
+  device: 0
+  project: /content/drive/MyDrive/sarvd_runs/obb
+  name: yolo26s
+
+native:
+  backbone: resnet18
+  backbone_weights: /root/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
+  epochs: 100
+  batch: 32
+  workers: 2
+  device: 0
+  project: /content/drive/MyDrive/sarvd_runs/native
+  name: rcn_r18
+
+mmrotate:
+  size: s
+  epochs: 72
+  batch: 16
+  workers: 2
+  project: /content/drive/MyDrive/sarvd_runs/mmrotate
+  name: rtmdet_r_s
+
+predict:
+  device: 0

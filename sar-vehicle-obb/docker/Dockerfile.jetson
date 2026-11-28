@@ -1,0 +1,13 @@
+# NVIDIA Jetson (JetPack 6 default). Build ON the device:
+#   docker build -f docker/Dockerfile.jetson -t sarvd:jetson .
+ARG BASE=ultralytics/ultralytics:latest-jetson-jetpack6
+FROM ${BASE}
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+COPY configs ./configs
+# --no-deps keeps the JetPack-matched torch/ultralytics from the base image
+RUN pip install --no-cache-dir -e . --no-deps && \
+    pip install --no-cache-dir shapely tifffile pyyaml tqdm scipy
+WORKDIR /work
+ENTRYPOINT ["sarvd"]

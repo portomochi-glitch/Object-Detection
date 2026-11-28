@@ -1,0 +1,42 @@
+# SAR artifact scenarios for `sarvd robustness` / `sarvd artifacts` / augment_artifacts.
+# Units are native pixels and dB. Ranges [lo, hi] are sampled per image (seeded).
+display_db_range: 50     # assumed dB window of uint8 imagery when inverting to amplitude
+azimuth_axis: 1          # 1: azimuth along columns (x), range along rows (y); 0: transposed
+seed: 0
+
+scenarios:
+  clean: []
+
+  # --- moving targets: azimuth displacement (dx = R * v_r / V) + defocus (~2 v_a T_ap) ---
+  moving_light:
+    - {type: moving_targets, fraction: 0.5, shift_px: [5, 20], defocus_px: [0, 10], label_mode: apparent}
+  moving_heavy:
+    - {type: moving_targets, fraction: 1.0, shift_px: [20, 80], defocus_px: [10, 60], label_mode: apparent}
+  moving_true_pos:       # do we still find the vehicle at its TRUE position? (expect a big drop)
+    - {type: moving_targets, fraction: 1.0, shift_px: [20, 80], defocus_px: [0, 20], label_mode: "true"}
+
+  # --- strong scatterers + sidelobes ---
+  sidelobes_rect:        # unweighted processing, PSLR -13 dB
+    - {type: strong_scatterers, n: [2, 6], sir_db: [40, 55], window: rect, bandwidth: 0.8, placement: near_targets}
+  sidelobes_taylor:      # weighted processing, ~-35 dB
+    - {type: strong_scatterers, n: [2, 6], sir_db: [40, 55], window: taylor, bandwidth: 0.8, placement: near_targets}
+  sidelobes_random:
+    - {type: strong_scatterers, n: [4, 10], sir_db: [35, 50], window: rect, placement: random}
+
+  # --- radio-frequency interference ---
+  rfi_narrow:
+    - {type: rfi, kind: narrowband, n_streaks: [2, 6], inr_db: [10, 20], width_px: [1, 4], tilt_deg: [-3, 3]}
+  rfi_broad:
+    - {type: rfi, kind: broadband, n_bursts: [1, 3], burst_frac: [0.05, 0.2], inr_db: [0, 10]}
+
+  # --- ambiguities / noise ---
+  ambiguity:
+    - {type: azimuth_ambiguity, offset_px: [60, 200], aasr_db: [-20, -12]}
+  noise:
+    - {type: thermal_noise, cnr_db: [0, 6]}
+
+  combined:
+    - {type: moving_targets, fraction: 0.3, shift_px: [5, 30], defocus_px: [0, 20]}
+    - {type: strong_scatterers, n: [1, 4], sir_db: [40, 50], window: rect}
+    - {type: rfi, kind: mixed, n_streaks: [1, 3], inr_db: [8, 15]}
+    - {type: azimuth_ambiguity, aasr_db: [-22, -16]}
