@@ -14,7 +14,7 @@ train:                      # Ultralytics
   model: yolo26s-obb.pt
   epochs: 100
   batch: 32                 # T4 16 GB at 512 px
-  workers: 2                # Colab has 2 CPU cores
+  workers: auto             # min(8, CPU cores): 2 on a T4 VM, 8 on A100/L4 VMs
   device: 0
   project: /content/drive/MyDrive/sarvd_runs/obb
   name: yolo26s
@@ -24,7 +24,7 @@ native:
   backbone_weights: /root/.cache/torch/hub/checkpoints/resnet18-f37072fd.pth
   epochs: 100
   batch: 32
-  workers: 2
+  workers: auto
   device: 0
   project: /content/drive/MyDrive/sarvd_runs/native
   name: rcn_r18
@@ -33,7 +33,7 @@ mmrotate:
   size: s
   epochs: 72
   batch: 16
-  workers: 2
+  workers: auto
   project: /content/drive/MyDrive/sarvd_runs/mmrotate
   name: rtmdet_r_s
 

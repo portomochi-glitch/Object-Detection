@@ -221,7 +221,7 @@ def compute_loss(out, hm, reg, mask, w=(1.0, 1.0, 1.0, 1.0)):
 
 
 @torch.no_grad()
-def decode(hm_logits, wh, ang, off, conf=0.25, topk=300) -> list[Det]:
+def decode(hm_logits, wh, ang, off, conf=0.25, topk=1000) -> list[Det]:
     B, C, H, W = hm_logits.shape
     hm = hm_logits.sigmoid()
     keep = (F.max_pool2d(hm, 3, 1, 1) == hm).float()

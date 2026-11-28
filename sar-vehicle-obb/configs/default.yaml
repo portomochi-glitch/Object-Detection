@@ -83,6 +83,7 @@ train:
   batch: 16
   device: 0                # 'cpu', 0, '0,1'
   workers: 8
+  max_det: 1000            # val cap per image; SIVED tiles hold up to ~410 vehicles (Ultralytics default 300)
   patience: 40
   project: runs/obb
   name: sived_ms

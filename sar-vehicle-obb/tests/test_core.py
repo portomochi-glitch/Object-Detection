@@ -128,3 +128,14 @@ def test_sar_photometric():
     lab = {"img": np.full((64, 64, 3), 120, np.uint8)}
     out = aug(lab)["img"]
     assert out.shape == (64, 64, 3) and out.dtype == np.uint8 and out.std() > 0
+
+
+def test_workers_auto_resolves_to_cpu_count(tmp_path):
+    import os
+    from sarvd.config import load_config
+    p = tmp_path / "c.yaml"
+    p.write_text("train: {workers: auto}\nnative: {workers: 3}\nmmrotate: {workers: AUTO}\n")
+    cfg = load_config(p)
+    n = min(8, os.cpu_count() or 2)
+    assert cfg["train"]["workers"] == n and cfg["mmrotate"]["workers"] == n and cfg["native"]["workers"] == 3
+    assert load_config(p, ["native.workers=auto"])["native"]["workers"] == n

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 from typing import Any
 
@@ -46,4 +47,13 @@ def load_config(path: str | Path | None = None, overrides: list[str] | None = No
             node[int(last)] = _parse_value(val)
         else:
             node[last] = _parse_value(val)
+    return resolve_workers(cfg)
+
+
+def resolve_workers(cfg: dict) -> dict:
+    """``workers: auto`` -> min(8, CPU cores), so one config suits a 2-core T4 VM and a 12-core A100 VM."""
+    for sec in ("train", "native", "mmrotate"):
+        node = cfg.get(sec)
+        if isinstance(node, dict) and str(node.get("workers", "")).lower() == "auto":
+            node["workers"] = min(8, os.cpu_count() or 2)
     return cfg
