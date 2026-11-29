@@ -53,3 +53,14 @@ per-scenario `metrics.json` and visualisations (green = detections ≥ conf, red
   have visible sidelobes - plain speckle peaks do not - hence the local threshold.
 
 Compare `sarvd robustness` with and without artifact augmentation to quantify the benefit.
+
+## Stress test: severity sweeps and the "future sensor"
+`configs/bench_colab_stress.yaml` runs every scene-split model over a fine spacing grid (0.1-0.5 m, including
+0.2 / 0.3 m that are never trained on) and over fixed-severity scenarios: `sl_pslr_m20/m16/m13/m10` (own-scatterer
+sidelobes at -20...-10 dB PSLR), `alias_x1_5/x2/x3`, `amb_m16/m12/m8` (ghosts), plus `future_sensor` (stronger
+sidelobes + aliasing + ghosts + lower SNR at once) and `future_sensor_heavy` (worst case). `sidelobes_taylor` is the
+control (normal weighting, should equal `clean`). First result (scene split, AP50 at 0.25 m, baseline -> robust):
+YOLO26s 0.69 -> 0.88 at -13 dB sidelobes, 0.50 -> 0.79 with -8 dB ghosts, 0.52 -> 0.83 on `future_sensor` and
+0.31 -> 0.76 on `future_sensor_heavy`, for -0.017 on clean images - the other engines behave the same.
+`moving_true_pos` is ~0 for every model by construction (the vehicle is displaced 20-80 px from its labelled
+true position).

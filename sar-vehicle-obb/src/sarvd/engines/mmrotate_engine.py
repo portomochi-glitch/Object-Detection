@@ -7,9 +7,11 @@ On PyTorch >= 2.10 the onedl-mmcv sdist needs ``-std=c++17`` -> ``-std=c++20`` i
 
 The prepared YOLO-OBB tiles (shared by all engines) are mirrored to DOTA layout
 (``<root>/mmrotate/{train,val}/{images,annfiles}``) so data is identical across engines.
-The RTMDet-R config is generated in code (no config files or downloads needed); set
-``mmrotate.load_from`` to a local DOTA-pretrained checkpoint to fine-tune instead of
-training from scratch.
+The RTMDet-R config is generated in code. ``mmrotate.pretrained``: ``dota`` fine-tunes the official
+DOTA-trained Rotated RTMDet (Apache-2.0, downloaded once, or a local path), ``imagenet`` starts the
+CSPNeXt backbone from ImageNet, ``null`` trains from scratch (offline). ``mmrotate.aug``: ``strong``
+adds cached mosaic, scale jitter, small rotations and crops (official RTMDet-R recipe, adapted to
+SAR) and switches back to the plain pipeline for the last ``close_mosaic`` epochs.
 """
 from __future__ import annotations
 
@@ -21,6 +23,18 @@ import numpy as np
 
 from ..geometry import xywhr_to_poly
 from .base import Det, Engine, LicenseInfo, count_params, empty_det, file_mb
+
+PRETRAINED = {  # official OpenMMLab checkpoints (Apache-2.0)
+    "dota": {"s": "https://download.openmmlab.com/mmrotate/v1.0/rotated_rtmdet/rotated_rtmdet_s-3x-dota/"
+                  "rotated_rtmdet_s-3x-dota-11f6ccf5.pth",
+             "tiny": "https://download.openmmlab.com/mmrotate/v1.0/rotated_rtmdet/rotated_rtmdet_tiny-3x-dota/"
+                     "rotated_rtmdet_tiny-3x-dota-9d821076.pth"},
+    "imagenet": {"s": "https://download.openmmlab.com/mmdetection/v3.0/rtmdet/cspnext_rsb_pretrain/"
+                      "cspnext-s_imagenet_600e.pth",
+                 "tiny": "https://download.openmmlab.com/mmdetection/v3.0/rtmdet/cspnext_rsb_pretrain/"
+                         "cspnext-tiny_imagenet_600e.pth"},
+}
+IMAGENET_NORM = dict(mean=[103.53, 116.28, 123.675], std=[57.375, 57.12, 58.395])
 
 RTMDET_SIZES = {  # deepen, widen, neck channels
     "tiny": (0.167, 0.375, [96, 192, 384], 96),
@@ -83,6 +97,9 @@ def yolo_tiles_to_dota(data_yaml: str | Path, out: str | Path | None = None) -> 
 
                             h, w = cv2.imread(str(img), cv2.IMREAD_GRAYSCALE).shape[:2]
                         q = np.array(v[1:9], np.float64).reshape(4, 2) * [w, h]
+                        sides = np.linalg.norm(q - np.roll(q, 1, axis=0), axis=1)
+                        if min(sides[0], sides[1]) < MIN_BOX_PX:  # slivers from tile clipping -> NaN in rotated IoU
+                            continue
                         lines.append(" ".join(f"{x:.1f}" for x in q.ravel()) + f" {names[int(v[0])]} 0")
             (odir / "annfiles" / f"{img.stem}.txt").write_text("\n".join(lines) + ("\n" if lines else ""))
     return out
@@ -96,17 +113,27 @@ def build_config(cfg: dict, dota_root: Path, classes: list[str], work_dir: Path,
     tile = cfg["tiling"]["tile"]
     norm = dict(type="BN")
     sar_aug = cfg.get("sar_aug") or {}
-    train_pipeline = [
-        dict(type="mmdet.LoadImageFromFile"),
-        dict(type="mmdet.LoadAnnotations", with_bbox=True, box_type="qbox"),
-        dict(type="ConvertBoxType", box_type_mapping=dict(gt_bboxes="rbox")),
-        dict(type="mmdet.Resize", scale=(tile, tile), keep_ratio=True),
-        dict(type="mmdet.RandomFlip", prob=0.75, direction=["horizontal", "vertical", "diagonal"]),
-    ]
-    if sar_aug.get("enabled", True) and mcfg.get("sar_aug", True):
-        train_pipeline.append(dict(type="SarPhotometricMM", cfg=sar_aug))
-    train_pipeline += [dict(type="mmdet.Pad", size=(tile, tile), pad_val=dict(img=(0, 0, 0))),
-                       dict(type="mmdet.PackDetInputs")]
+    load = [dict(type="mmdet.LoadImageFromFile"),
+            dict(type="mmdet.LoadAnnotations", with_bbox=True, box_type="qbox"),
+            dict(type="ConvertBoxType", box_type_mapping=dict(gt_bboxes="rbox"))]
+    flip = dict(type="mmdet.RandomFlip", prob=0.75, direction=["horizontal", "vertical", "diagonal"])
+    tail = ([dict(type="SarPhotometricMM", cfg=sar_aug)] if sar_aug.get("enabled", True) and mcfg.get("sar_aug", True)
+            else []) + [dict(type="mmdet.Pad", size=(tile, tile), pad_val=dict(img=(0, 0, 0))),
+                        dict(type="mmdet.PackDetInputs")]
+    basic_pipeline = load + [dict(type="mmdet.Resize", scale=(tile, tile), keep_ratio=True), flip] + tail
+    strong = str(mcfg.get("aug", "basic")).lower() == "strong"
+    if strong:  # official RTMDet-R "aug" recipe, SAR-adapted: no colour jitter / mixup, small rotations
+        s_lo, s_hi = mcfg.get("scale_range", [0.75, 1.25])
+        train_pipeline = load + [
+            dict(type="mmdet.CachedMosaic", img_scale=(tile, tile), pad_val=0.0, max_cached_images=20, random_pop=False),
+            dict(type="mmdet.RandomResize", resize_type="mmdet.Resize", scale=(2 * tile, 2 * tile),
+                 ratio_range=(float(s_lo), float(s_hi)), keep_ratio=True),
+            dict(type="RandomRotate", prob=0.5, angle_range=int(mcfg.get("rotate_deg", 10))),
+            dict(type="mmdet.RandomCrop", crop_size=(tile, tile)),
+            dict(type="mmdet.FilterAnnotations", min_gt_bbox_wh=(MIN_BOX_PX, MIN_BOX_PX), keep_empty=False),
+            flip] + tail
+    else:
+        train_pipeline = basic_pipeline
     val_pipeline = [
         dict(type="mmdet.LoadImageFromFile"),
         dict(type="mmdet.Resize", scale=(tile, tile), keep_ratio=True),
@@ -131,14 +158,26 @@ def build_config(cfg: dict, dota_root: Path, classes: list[str], work_dir: Path,
     lr = float(mcfg.get("lr") or 0.004 * bs / 32)
     n_train = sum(1 for f in (dota_root / "train" / "annfiles").glob("*.txt") if f.stat().st_size > 0)
     warmup = int(min(500, max(10, epochs * max(1, n_train // bs) // 10)))  # <= 10 % of training
+    pre = mcfg.get("pretrained")
+    pre_url = PRETRAINED.get(str(pre).lower(), {}).get(size, pre) if pre else None
+    load_from = mcfg.get("load_from") or (pre_url if str(pre).lower() not in ("imagenet",) else None)
+    backbone_init = (dict(type="Pretrained", prefix="backbone.", checkpoint=pre_url)
+                     if pre and str(pre).lower() == "imagenet" else None)
+    norm_cfg = IMAGENET_NORM if (pre or mcfg.get("load_from")) else dict(mean=[127.5] * 3, std=[64.0] * 3)
+    hooks = _invalid_loss_hook() + (_ema_hook() if mcfg.get("ema", True) else [])
+    if strong:
+        close = int(mcfg.get("close_mosaic", 15))
+        hooks.append(dict(type="mmdet.PipelineSwitchHook", switch_epoch=max(1, epochs - close),
+                          switch_pipeline=basic_pipeline))
     c = dict(
         default_scope="mmrotate",
         model=dict(
             type="mmdet.RTMDet",
-            data_preprocessor=dict(type="mmdet.DetDataPreprocessor", mean=[127.5] * 3, std=[64.0] * 3,
+            data_preprocessor=dict(type="mmdet.DetDataPreprocessor", **norm_cfg,
                                    bgr_to_rgb=False, boxtype2tensor=False, batch_augments=None),
             backbone=dict(type="mmdet.CSPNeXt", arch="P5", expand_ratio=0.5, deepen_factor=dep, widen_factor=wid,
-                          channel_attention=True, norm_cfg=norm, act_cfg=dict(type="SiLU")),
+                          channel_attention=True, norm_cfg=norm, act_cfg=dict(type="SiLU"),
+                          **({"init_cfg": backbone_init} if backbone_init else {})),
             neck=dict(type="mmdet.CSPNeXtPAFPN", in_channels=chans, out_channels=neck, num_csp_blocks=max(1, round(3 * dep)),
                       expand_ratio=0.5, norm_cfg=norm, act_cfg=dict(type="SiLU")),
             bbox_head=dict(type="RotatedRTMDetSepBNHead", num_classes=len(classes), in_channels=neck, stacked_convs=2,
@@ -170,8 +209,10 @@ def build_config(cfg: dict, dota_root: Path, classes: list[str], work_dir: Path,
         train_cfg=dict(type="EpochBasedTrainLoop", max_epochs=epochs, val_interval=int(mcfg.get("val_every", 6))),
         val_cfg=dict(type="ValLoop"),
         test_cfg=None,
-        optim_wrapper=dict(type="AmpOptimWrapper" if mcfg.get("amp", True) and _cuda() else "OptimWrapper",
+        # fp32 by default: RotatedIoULoss in fp16 + no clipping drove every earlier run to NaN (epoch 14-41)
+        optim_wrapper=dict(type="AmpOptimWrapper" if mcfg.get("amp", False) and _cuda() else "OptimWrapper",
                            optimizer=dict(type="AdamW", lr=lr, weight_decay=0.05),
+                           clip_grad=dict(max_norm=float(mcfg.get("clip_grad", 35.0)), norm_type=2),
                            paramwise_cfg=dict(norm_decay_mult=0, bias_decay_mult=0, bypass_duplicate=True)),
         param_scheduler=[dict(type="LinearLR", start_factor=1.0e-5, by_epoch=False, begin=0, end=warmup),
                          dict(type="CosineAnnealingLR", eta_min=lr * 0.05, begin=epochs // 2, end=epochs,
@@ -182,15 +223,41 @@ def build_config(cfg: dict, dota_root: Path, classes: list[str], work_dir: Path,
                            checkpoint=dict(type="CheckpointHook", interval=int(mcfg.get("ckpt_every", 1)),
                                            max_keep_ckpts=2, save_last=True, save_best="dota/mAP", rule="greater"),
                            sampler_seed=dict(type="DistSamplerSeedHook"), visualization=dict(type="mmdet.DetVisualizationHook")),
+        custom_hooks=hooks,
         env_cfg=dict(cudnn_benchmark=False, mp_cfg=dict(mp_start_method="fork", opencv_num_threads=0),
                      dist_cfg=dict(backend="nccl")),
         vis_backends=[dict(type="LocalVisBackend")],
         visualizer=dict(type="RotLocalVisualizer", vis_backends=[dict(type="LocalVisBackend")], name="visualizer"),
         log_processor=dict(type="LogProcessor", window_size=50, by_epoch=True),
-        log_level="INFO", load_from=mcfg.get("load_from"), resume=False, work_dir=str(work_dir),
+        log_level="INFO", load_from=load_from, resume=False, work_dir=str(work_dir),
         test_pipeline_sarvd=test_pipeline,
     )
     return Config(c)
+
+
+MIN_BOX_PX = 2.0
+
+
+def _invalid_loss_hook() -> list[dict]:
+    """Stop training with an error as soon as the loss is NaN / inf (instead of training on for hours)."""
+    try:
+        from mmdet.engine.hooks import CheckInvalidLossHook  # noqa: F401
+    except ImportError:
+        return []
+    return [dict(type="mmdet.CheckInvalidLossHook", interval=50)]
+
+
+def _ema_hook() -> list[dict]:
+    """Exponential moving average of the weights (official RTMDet recipe). Validation, best-checkpoint
+    selection and the saved weights use the EMA model, which removes the epoch-to-epoch swings of the raw
+    weights under strong augmentation (seen as val mAP 0.79 -> 0.35 -> 0.79 without it)."""
+    try:
+        from mmdet.models.layers import ExpMomentumEMA  # noqa: F401
+        from mmengine.hooks import EMAHook  # noqa: F401
+    except ImportError:
+        return []
+    return [dict(type="EMAHook", ema_type="mmdet.ExpMomentumEMA", momentum=0.0002, update_buffers=True,
+                 priority=49)]
 
 
 def _cuda() -> bool:

@@ -131,6 +131,13 @@ mmrotate:
   lr: null                 # default 0.004*batch/32
   load_from: null          # local DOTA-pretrained RTMDet-R checkpoint (Apache-2.0) to fine-tune from
   sar_aug: true
+  amp: false               # fp16 + RotatedIoULoss went NaN in earlier runs; true trains ~1.5x faster but is unstable
+  pretrained: null         # dota (fine-tune official DOTA RTMDet-R, downloads 82 MB once) | imagenet | local .pth | null
+  aug: basic               # basic (flips) | strong (mosaic, +-25 % scale, small rotations, crop; plain for last close_mosaic)
+  close_mosaic: 15
+  rotate_deg: 10
+  ema: true                # EMA of weights (ExpMomentumEMA 2e-4) for val / best / saved weights
+  clip_grad: 35.0          # gradient-norm clipping (max_norm)
   project: runs/mmrotate
   name: rtmdet_r_s
 

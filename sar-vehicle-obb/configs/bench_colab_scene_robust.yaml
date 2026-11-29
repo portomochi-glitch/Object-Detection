@@ -12,6 +12,9 @@ engines:
   - {id: rcn_r18_robust, engine: native, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/native/rcn_r18/weights/best.pt}
   - {id: rtmdet_r_s, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s/weights/best.pth}
   - {id: rtmdet_r_s_robust, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/mmrotate/rtmdet_r_s/weights/best.pth}
+  # RTMDet fine-tuned from DOTA + strong aug (mmrotate.pretrained=dota, aug=strong, name=rtmdet_r_s_ft)
+  - {id: rtmdet_r_s_ft, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s_ft/weights/best.pth}
+  - {id: rtmdet_r_s_ft_robust, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/mmrotate/rtmdet_r_s_ft/weights/best.pth}
 tasks:
   accuracy: {target_spacings: [0.15, 0.25, 0.35]}
   robustness:

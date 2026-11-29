@@ -67,6 +67,13 @@ python scripts/sived_leak_check.py data/raw/SIVED --out configs/splits --pairs c
 ```
 Overlaps that contain no labelled vehicle and that the scan misses can remain; they share background only.
 
+3. **Leave one sensor out** (closest stand-in for "new data from a different sensor"): `python
+   scripts/make_loso_split.py MiniSAR` puts all 100 MiniSAR (Sandia, Ku band) images in test and trains on FARAD +
+   MSTAR (their scene-split test images move to train). `configs/colab_loso_minisar.yaml` (baseline) and
+   `configs/colab_loso_minisar_robust.yaml` (+ robustness augmentation), compared by
+   `configs/bench_colab_loso_minisar.yaml`; the scene-split models are added for reference and scored on the
+   `{scene_test}` subset (the 10 MiniSAR images they did not train on).
+
 ## Adding a DOTA-layout dataset
 ```
 data/raw/MyData/{train,val,test}/images/*.png|tif

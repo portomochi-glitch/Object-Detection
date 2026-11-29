@@ -1,0 +1,21 @@
+# Leave-one-sensor-out (MiniSAR held out) + the robustness augmentation of colab_scene_robust.yaml:
+# does training with simulated sidelobes / aliasing also help on a real unseen sensor?
+#   sarvd prepare -c configs/colab_loso_minisar_robust.yaml --clean
+#   sarvd train   -c configs/colab_loso_minisar_robust.yaml --engine ultralytics
+_base_: colab_scene_robust.yaml
+
+data:
+  root: /content/data/processed/sived_loso_minisar_robust
+  sources:
+    - name: sived
+      format: sived
+      path: /content/data/raw/SIVED
+      spacing_by_source: {MSTAR: 0.202, FARAD: 0.1, MiniSAR: 0.1}
+      split_file: configs/splits/sived_loso_minisar.json
+
+train:
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb
+native:
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/native
+mmrotate:
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/mmrotate

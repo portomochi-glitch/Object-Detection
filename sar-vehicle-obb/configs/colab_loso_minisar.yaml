@@ -1,0 +1,23 @@
+# Google Colab, LEAVE-ONE-SENSOR-OUT: train on FARAD + MSTAR, test on all 100 MiniSAR (Sandia, Ku band) images,
+# a sensor / band the model never saw.  Stand-in for "new data from a different sensor".
+# Split: configs/splits/sived_loso_minisar.json (scripts/make_loso_split.py MiniSAR).
+#   sarvd prepare -c configs/colab_loso_minisar.yaml --clean
+#   sarvd train   -c configs/colab_loso_minisar.yaml --engine ultralytics
+#   sarvd bench   -c configs/bench_colab_loso_minisar.yaml --no-train
+_base_: colab_scene.yaml
+
+data:
+  root: /content/data/processed/sived_loso_minisar
+  sources:                  # lists are replaced, not merged -> repeat the whole source entry
+    - name: sived
+      format: sived
+      path: /content/data/raw/SIVED
+      spacing_by_source: {MSTAR: 0.202, FARAD: 0.1, MiniSAR: 0.1}
+      split_file: configs/splits/sived_loso_minisar.json
+
+train:
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar/obb
+native:
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar/native
+mmrotate:
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar/mmrotate

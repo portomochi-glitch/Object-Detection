@@ -8,7 +8,7 @@ train_missing: false
 engines:
   - {id: yolo26s, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene/obb/yolo26s/weights/best.pt}
   - {id: rcn_r18, engine: native, weights: /content/drive/MyDrive/sarvd_runs/scene/native/rcn_r18/weights/best.pt}
-  - {id: rtmdet_r_s, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s/weights/best.pth}
+  - {id: rtmdet_r_s_ft, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s_ft/weights/best.pth}
   - {id: cfar, engine: cfar, weights: /content/drive/MyDrive/sarvd_runs/scene/obb/cfar/params.json}
 tasks:
   accuracy: {target_spacings: [0.15, 0.25, 0.35]}

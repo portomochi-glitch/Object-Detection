@@ -34,8 +34,10 @@ mmrotate:
   epochs: 72
   batch: 16
   workers: auto
+  pretrained: dota          # fine-tune the official DOTA RTMDet-R: from scratch it collapsed at 0.25/0.35 m
+  aug: strong               # mosaic / scale / rotation (scene split: AP50@0.25 0.625 -> 0.889, @0.35 0.545 -> 0.816)
   project: /content/drive/MyDrive/sarvd_runs/mmrotate
-  name: rtmdet_r_s
+  name: rtmdet_r_s_ft
 
 predict:
   device: 0

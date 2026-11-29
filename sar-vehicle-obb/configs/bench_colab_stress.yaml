@@ -1,0 +1,26 @@
+# Stress test of all scene-split models (baseline vs robust, YOLO / native / RTMDet scratch / RTMDet-ft) on the
+# scene-split test set: accuracy over a fine spacing grid incl. spacings never trained on (0.2, 0.3) and the
+# extremes, and AP50 vs severity for sidelobes / aliasing / ambiguities plus the combined "future sensor".
+#   sarvd bench -c configs/bench_colab_stress.yaml --no-train
+config: configs/colab_scene_robust.yaml
+out: /content/drive/MyDrive/sarvd_runs/scene_robust/stress
+device: 0
+batch: 16
+train_missing: false
+engines:
+  - {id: yolo26s, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene/obb/yolo26s/weights/best.pt}
+  - {id: yolo26s_robust, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/obb/yolo26s/weights/best.pt}
+  - {id: rcn_r18, engine: native, weights: /content/drive/MyDrive/sarvd_runs/scene/native/rcn_r18/weights/best.pt}
+  - {id: rcn_r18_robust, engine: native, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/native/rcn_r18/weights/best.pt}
+  - {id: rtmdet_r_s, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s/weights/best.pth}
+  - {id: rtmdet_r_s_robust, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/mmrotate/rtmdet_r_s/weights/best.pth}
+  - {id: rtmdet_r_s_ft, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene/mmrotate/rtmdet_r_s_ft/weights/best.pth}
+  - {id: rtmdet_r_s_ft_robust, engine: mmrotate, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/mmrotate/rtmdet_r_s_ft/weights/best.pth}
+tasks:
+  accuracy: {target_spacings: [0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5], save_vis: 0}
+  robustness:
+    target_spacing: 0.25
+    save_vis: 1
+    scenarios: [clean, sl_pslr_m20, sl_pslr_m16, sl_pslr_m13, sl_pslr_m10, alias_x1_5, alias_x2, alias_x3,
+                amb_m16, amb_m12, amb_m8, sidelobes_taylor, moving_true_pos, combined,
+                future_sensor, future_sensor_heavy]

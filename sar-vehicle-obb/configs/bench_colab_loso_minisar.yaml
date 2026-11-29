@@ -1,0 +1,22 @@
+# Unseen sensor: models trained WITHOUT MiniSAR, tested on all 100 MiniSAR images (baseline vs robust aug).
+# Reference point: the scene-split models (MiniSAR in training) scored AP50@0.25[MiniSAR-Ku] 0.925 (YOLO)
+# and 0.878 (YOLO robust) on the 10 scene-split MiniSAR test images.
+config: configs/colab_loso_minisar.yaml
+out: /content/drive/MyDrive/sarvd_runs/loso_minisar/bench
+device: 0
+batch: 16
+train_missing: false
+engines:
+  - {id: yolo26s_loso, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar/obb/yolo26s/weights/best.pt}
+  - {id: yolo26s_loso_robust, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb/yolo26s/weights/best.pt}
+  # scene-split models for reference (they saw 80 MiniSAR training images; scores on the 90 non-test MiniSAR
+  # images are optimistic - compare on the {scene_test} subset only)
+  - {id: yolo26s_scene, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene/obb/yolo26s/weights/best.pt}
+  - {id: yolo26s_scene_robust, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/obb/yolo26s/weights/best.pt}
+tasks:
+  accuracy:
+    target_spacings: [0.15, 0.25, 0.35]
+    subsets: {scene_test: {exclude: configs/splits/sived_loso_minisar_scene_trainval.txt}}
+  robustness:
+    target_spacing: 0.25
+    scenarios: [clean, sidelobes_self, sidelobes_self_heavy, aliasing, ambiguity, future_sensor, future_sensor_heavy]

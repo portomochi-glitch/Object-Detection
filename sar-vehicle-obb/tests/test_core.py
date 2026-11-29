@@ -191,3 +191,35 @@ def test_new_scenarios_keep_shape_and_labels():
     for steps in ([{"type": "self_sidelobes", "pslr_db": -12}], [{"type": "resample_alias", "factor": 2.0}]):
         out, o2 = apply_scenario(img, objs, steps, seed=0)
         assert out.shape == img.shape and out.dtype == np.uint8 and len(o2) == 1
+
+
+def test_mmrotate_export_drops_sliver_boxes(tmp_path):
+    import cv2
+    from sarvd.engines.mmrotate_engine import yolo_tiles_to_dota
+    for split in ("train", "val"):
+        (tmp_path / "images" / split).mkdir(parents=True)
+        (tmp_path / "labels" / split).mkdir(parents=True)
+        cv2.imwrite(str(tmp_path / "images" / split / "t.png"), np.zeros((100, 100), np.uint8))
+        (tmp_path / "labels" / split / "t.txt").write_text(
+            "0 0.10 0.10 0.30 0.10 0.30 0.20 0.10 0.20\n"      # 20 x 10 px vehicle -> kept
+            "0 0.50 0.50 0.70 0.50 0.70 0.505 0.50 0.505\n")   # 20 x 0.5 px sliver -> dropped
+    (tmp_path / "dataset.yaml").write_text(f"path: {tmp_path.as_posix()}\ntrain: images/train\nval: images/val\nnames: [vehicle]\n")
+    out = yolo_tiles_to_dota(tmp_path / "dataset.yaml")
+    lines = (out / "train" / "annfiles" / "t.txt").read_text().split("\n")
+    assert len([ln for ln in lines if ln.strip()]) == 1 and lines[0].startswith("10.0 10.0 30.0 10.0")
+
+
+def test_bench_configs_reference_known_scenarios_and_loso_split_is_clean():
+    import json
+    import yaml
+    from pathlib import Path
+    from sarvd.artifacts import EFFECTS
+    sc = yaml.safe_load(Path("configs/artifacts.yaml").read_text())["scenarios"]
+    assert all(step["type"] in EFFECTS for steps in sc.values() for step in steps)
+    for b in Path("configs").glob("bench*.yaml"):
+        rob = (yaml.safe_load(b.read_text()).get("tasks") or {}).get("robustness") or {}
+        assert set(rob.get("scenarios") or []) <= set(sc), b
+    loso = json.loads(Path("configs/splits/sived_loso_minisar.json").read_text())
+    scene = json.loads(Path("configs/splits/sived_scene_split.json").read_text())
+    assert set(loso) == set(scene)
+    assert all((v == "test") == k.startswith("MiniSAR") for k, v in loso.items())
