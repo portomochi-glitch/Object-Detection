@@ -9,6 +9,11 @@ For every training image and every target pixel spacing in ``gsd.train_spacings`
      if smaller: shelf-pack several images onto one tile canvas.
 Validation tiles use ``val_overlap``. Test images are *not* tiled; a manifest is
 written so ``sarvd eval`` can run full-image tiled inference + merging.
+
+``data.repeat_train: {<source prefix>: N}`` processes every training image of that source N times (new
+tile offsets, packing positions and artifact draws each time) - e.g. a few labelled images of a new sensor
+next to the full training set (few-shot fine-tuning, configs/colab_loso_minisar_fewshot.yaml).
+``test_only`` writes only the test manifest (no tiles), for benchmarking on a fresh machine.
 """
 from __future__ import annotations
 
@@ -49,7 +54,7 @@ def _class_ids(objs: Objects, cfg: dict) -> tuple[np.ndarray, list[int]]:
     return objs.polys[keep] if keep else np.zeros((0, 4, 2), np.float32), ids
 
 
-def prepare(cfg: dict, out: str | Path | None = None, clean: bool = False) -> Path:
+def prepare(cfg: dict, out: str | Path | None = None, clean: bool = False, test_only: bool = False) -> Path:
     data_cfg, gsd_cfg, tcfg = cfg["data"], cfg["gsd"], cfg["tiling"]
     out = Path(out or data_cfg["root"])
     if clean and out.exists():
@@ -70,6 +75,7 @@ def prepare(cfg: dict, out: str | Path | None = None, clean: bool = False) -> Pa
         aug_scen = yaml.safe_load(Path(aug["config"]).read_text())["scenarios"]
         aug_names = [n for n in aug.get("scenarios", list(aug_scen)) if aug_scen.get(n)]
 
+    repeat = data_cfg.get("repeat_train") or {}
     stats = defaultdict(int)
     test_manifest = []
     packers: dict[tuple, ShelfPacker] = {}
@@ -84,12 +90,18 @@ def prepare(cfg: dict, out: str | Path | None = None, clean: bool = False) -> Pa
         if item.split == "test":
             test_manifest.append(item.to_dict())
             continue
+        if test_only:
+            continue
         split = item.split
         u8, objs, native = _load(item, cfg)
         polys0, cls0 = _class_ids(objs, cfg)
         spacings = gsd_cfg["train_spacings"] if native else [None]
         overlap = tcfg["train_overlap"] if split == "train" else tcfg["val_overlap"]
-        for sp in spacings:
+        reps = 1
+        if split == "train":
+            reps = max([int(n) for s, n in repeat.items() if item.source.startswith(s)] or [1])
+            stats["repeated_train_images"] += reps - 1
+        for rep, sp in ((r, sp) for r in range(reps) for sp in spacings):
             img, polys, cls = u8, polys0, cls0
             tag = "native" if sp is None else f"{sp:.3f}"
             if split == "train" and aug_scen and rng.random() < aug["prob"]:
@@ -115,7 +127,7 @@ def prepare(cfg: dict, out: str | Path | None = None, clean: bool = False) -> Pa
                 ok = short >= gsd_cfg.get("min_object_px", 3)
                 polys, cls = polys[ok], [c for c, k in zip(cls, ok) if k]
             h, w = img.shape[:2]
-            stem = f"{item.source}_{item.image.stem}_s{tag}".replace("/", "_")
+            stem = f"{item.source}_{item.image.stem}_s{tag}{f'_r{rep}' if rep else ''}".replace("/", "_")
             if h <= tile and w <= tile and tcfg.get("pack_small", True):
                 key = (split, tag)
                 pk = packers.setdefault(key, ShelfPacker(tile=tile, pad_value=pad))

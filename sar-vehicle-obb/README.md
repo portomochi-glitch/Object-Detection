@@ -129,6 +129,7 @@ still cost accuracy (`sarvd robustness`), train with `configs/colab_scene_robust
 | 5 | TIFF / complex → TIFF | `sarvd convert` (sarpy/GDAL/tifffile, 7 remaps, multilook, spacing metadata) — `docs/conversion.md` |
 | 6 | Artifacts: movers, sidelobes, aliasing, RFI | `sarvd artifacts` / `sarvd robustness`; offline + online training aug — `docs/artifacts.md` |
 | 7 | New / unseen data → SIVED look before eval | `scripts/harmonize_sar.py` (spacing, apodization, contrast fit, target spacing, report) — `docs/new_data.md` |
+| + | Offline inference (Windows PC, Jetson) | exact install / harmonise / predict commands — `docs/offline_inference.md` |
 | + | Own foundation-model backbone | `backbone:` config, `configs/fm_example.yaml` — `docs/training.md` |
 | + | Augmentation (scale, rotation, SAR-specific) | `train.hyp` + `sar_aug` — `docs/training.md` |
 | + | Framework comparison, offline, licensing | `sarvd bench`, `scripts/offline_bundle.sh`, `docs/frameworks.md` |

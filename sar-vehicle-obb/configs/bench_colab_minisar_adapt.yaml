@@ -1,0 +1,43 @@
+# Closing the new-sensor gap (MiniSAR never seen in training, see bench_colab_loso_minisar.yaml):
+#  1. harmonisation only (no labels): MiniSAR test images harmonised to FARAD statistics
+#     (scripts/harmonize_testset.py, anchor per image or per dataset), same LOSO models;
+#  2. few labels: the LOSO robust model fine-tuned with k = 5 / 10 / 20 labelled MiniSAR images
+#     (configs/colab_loso_minisar_fewshot.yaml).
+# Compare on {fair}: the 51 MiniSAR images that share no ground with any few-shot training image
+# (configs/splits/sived_loso_minisar_fewshot_exclude.txt); {scene_test}: the 10 scene-split test images, where the
+# scene-split models (MiniSAR in training) give the "sensor seen" reference.  The plain AP50 columns include
+# the few-shot training images: ignore them for the yolo26s_fs* rows and the scene-split rows.
+#   sarvd prepare -c configs/colab_loso_minisar.yaml --test-only
+#   python scripts/harmonize_testset.py -c configs/colab_loso_minisar.yaml --sources MiniSAR --ref-sensor FARAD \
+#       --anchor image|dataset --out /content/data/processed/loso_minisar_harm_image|dataset
+#   sarvd bench -c configs/bench_colab_minisar_adapt.yaml --no-train
+config: configs/colab_loso_minisar.yaml
+out: /content/drive/MyDrive/sarvd_runs/minisar_adapt/bench
+device: 0
+batch: 16
+train_missing: false
+engines:
+  - {id: yolo26s_loso, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar/obb/yolo26s/weights/best.pt}
+  - {id: yolo26s_loso_robust, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb/yolo26s/weights/best.pt}
+  # 1. harmonised test images
+  - {id: yolo26s_loso_harm_img, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar/obb/yolo26s/weights/best.pt,
+     cfg: {data: {root: /content/data/processed/loso_minisar_harm_image}}}
+  - {id: yolo26s_loso_robust_harm_img, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb/yolo26s/weights/best.pt,
+     cfg: {data: {root: /content/data/processed/loso_minisar_harm_image}}}
+  - {id: yolo26s_loso_harm_ds, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar/obb/yolo26s/weights/best.pt,
+     cfg: {data: {root: /content/data/processed/loso_minisar_harm_dataset}}}
+  - {id: yolo26s_loso_robust_harm_ds, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb/yolo26s/weights/best.pt,
+     cfg: {data: {root: /content/data/processed/loso_minisar_harm_dataset}}}
+  # 2. few labelled MiniSAR images (robust LOSO model fine-tuned; last epoch - validation holds no MiniSAR)
+  - {id: yolo26s_fs5, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_fewshot/obb/yolo26s_k5/weights/last.pt}
+  - {id: yolo26s_fs10, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_fewshot/obb/yolo26s_k10/weights/last.pt}
+  - {id: yolo26s_fs20, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/loso_minisar_fewshot/obb/yolo26s_k20/weights/last.pt}
+  # reference: scene-split models (all MiniSAR training scenes seen) - compare on {scene_test} only
+  - {id: yolo26s_scene, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene/obb/yolo26s/weights/best.pt}
+  - {id: yolo26s_scene_robust, engine: ultralytics, weights: /content/drive/MyDrive/sarvd_runs/scene_robust/obb/yolo26s/weights/best.pt}
+tasks:
+  accuracy:
+    target_spacings: [0.15, 0.25, 0.35, 0.5]    # 0.5: the spacing harmonisation picks for MiniSAR (texture match)
+    subsets:
+      fair: {exclude: configs/splits/sived_loso_minisar_fewshot_exclude.txt}
+      scene_test: {exclude: configs/splits/sived_loso_minisar_scene_trainval.txt}

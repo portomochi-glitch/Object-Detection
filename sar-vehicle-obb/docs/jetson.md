@@ -1,5 +1,7 @@
 # Deploying on NVIDIA Jetson (Orin Nano / NX / AGX, Thor)
 
+Step-by-step offline commands (PC and Jetson): [offline_inference.md](offline_inference.md).
+
 1. **Train on a workstation/GPU server** (`sarvd train`), copy `best.pt` to the Jetson.
 2. **On the Jetson**, use the Ultralytics JetPack container (matches CUDA/TensorRT):
    ```bash

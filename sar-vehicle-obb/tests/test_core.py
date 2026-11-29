@@ -223,3 +223,48 @@ def test_bench_configs_reference_known_scenarios_and_loso_split_is_clean():
     scene = json.loads(Path("configs/splits/sived_scene_split.json").read_text())
     assert set(loso) == set(scene)
     assert all((v == "test") == k.startswith("MiniSAR") for k, v in loso.items())
+
+
+def test_fewshot_splits_are_nested_and_fair_images_share_no_scene():
+    import json
+    from pathlib import Path
+    d = Path("configs/splits")
+    scene = json.loads((d / "sived_scene_split.json").read_text())
+    picked = {}
+    for k in (5, 10, 20):
+        s = json.loads((d / f"sived_loso_minisar_k{k}.json").read_text())
+        picked[k] = {x for x, v in s.items() if x.startswith("MiniSAR") and v == "train"}
+        assert len(picked[k]) == k and all(scene[x] != "test" for x in picked[k])
+        assert all(v != "test" for x, v in s.items() if not x.startswith("MiniSAR"))
+    assert picked[5] < picked[10] < picked[20]
+    excl = {ln.strip() for ln in (d / "sived_loso_minisar_fewshot_exclude.txt").read_text().splitlines()
+            if ln.strip() and not ln.startswith("#")}
+    assert picked[20] <= excl
+    pairs = json.loads((d / "sived_overlap_report.json").read_text())["pairs"]
+    fair = {x for x in scene if x.startswith("MiniSAR")} - excl
+    assert not any((p["a"] in fair and p["b"] in excl) or (p["b"] in fair and p["a"] in excl) for p in pairs)
+
+
+def test_prepare_repeat_train_and_test_only(tmp_path):
+    import json
+    import cv2
+    from sarvd.config import load_config
+    from sarvd.prepare import prepare
+    for split, names in (("train", ["new_a", "old_b"]), ("test", ["new_c"])):
+        (tmp_path / "raw" / split / "images").mkdir(parents=True)
+        (tmp_path / "raw" / split / "labelTxt").mkdir(parents=True)
+        for n in names:
+            cv2.imwrite(str(tmp_path / "raw" / split / "images" / f"{n}.png"), np.full((300, 300), 60, np.uint8))
+            (tmp_path / "raw" / split / "labelTxt" / f"{n}.txt").write_text("100 100 140 100 140 120 100 120 vehicle 0\n")
+    cfg = load_config(None, [f"data.root={(tmp_path / 'out').as_posix()}", "gsd.train_spacings=[0.1]",
+                             "tiling.pack_small=false"])
+    cfg["data"]["sources"] = [dict(format="dota", path=str(tmp_path / "raw"), pixel_spacing=0.1, name="new",
+                                   splits={"train": "train", "test": "test"})]
+    cfg["data"]["repeat_train"] = {"new": 3}
+    prepare(cfg, clean=True)
+    tiles = sorted(p.name for p in (tmp_path / "out" / "images" / "train").glob("*.png"))
+    assert sum("new_a" in t for t in tiles) == 3 and sum("_r1_" in t for t in tiles) == 2  # both images repeat
+    assert len(json.loads((tmp_path / "out" / "test_manifest.json").read_text())) == 1
+    prepare(cfg, out=tmp_path / "out2", clean=True, test_only=True)
+    assert not list((tmp_path / "out2" / "images" / "train").glob("*.png"))
+    assert len(json.loads((tmp_path / "out2" / "test_manifest.json").read_text())) == 1

@@ -1,0 +1,27 @@
+# Few-shot adaptation to a NEW sensor: the leave-one-sensor-out robust YOLO (trained without MiniSAR) is
+# fine-tuned with k labelled MiniSAR images (each from a different scene, never a test scene) next to the full
+# FARAD + MSTAR training set; the k images are repeated so that they make up ~15 % of the training tiles.
+# Splits: scripts/make_fewshot_split.py MiniSAR --ks 5 10 20 (default here: k = 10).  Other k by override:
+#   K=5; sarvd prepare -c configs/colab_loso_minisar_fewshot.yaml --clean -o data.sources.0.split_file=configs/splits/sived_loso_minisar_k$K.json \
+#         data.repeat_train.MiniSAR=30 data.root=/content/data/processed/loso_minisar_k$K
+#   sarvd train -c configs/colab_loso_minisar_fewshot.yaml --engine ultralytics \
+#         --init-from /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb/yolo26s/weights/best.pt \
+#         -o data.root=/content/data/processed/loso_minisar_k$K train.name=yolo26s_k$K
+# The validation set holds no MiniSAR, so best.pt is not chosen on the new sensor: benchmark last.pt.
+_base_: colab_loso_minisar_robust.yaml
+
+data:
+  root: /content/data/processed/loso_minisar_k10
+  repeat_train: {MiniSAR: 15}       # ~150 MiniSAR image copies: k=5 -> 30, k=10 -> 15, k=20 -> 8
+  sources:
+    - name: sived
+      format: sived
+      path: /content/data/raw/SIVED
+      spacing_by_source: {MSTAR: 0.202, FARAD: 0.1, MiniSAR: 0.1}
+      split_file: configs/splits/sived_loso_minisar_k10.json
+
+train:
+  epochs: 30                        # warm start from the converged LOSO model
+  close_mosaic: 10
+  project: /content/drive/MyDrive/sarvd_runs/loso_minisar_fewshot/obb
+  name: yolo26s_k10

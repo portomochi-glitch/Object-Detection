@@ -69,6 +69,7 @@ def main(argv=None):
     _common(p)
     p.add_argument("--out", default=None)
     p.add_argument("--clean", action="store_true")
+    p.add_argument("--test-only", action="store_true", help="only write test_manifest.json (no tiles)")
 
     p = sub.add_parser("train", help="train detector")
     _common(p)
@@ -234,7 +235,7 @@ def main(argv=None):
     if args.cmd == "prepare":
         from .prepare import prepare
 
-        prepare(cfg, args.out, args.clean)
+        prepare(cfg, args.out, args.clean, test_only=args.test_only)
     elif args.cmd == "train":
         from .engines import get_engine
 

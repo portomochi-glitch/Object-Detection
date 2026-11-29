@@ -73,6 +73,14 @@ Overlaps that contain no labelled vehicle and that the scan misses can remain; t
    `configs/colab_loso_minisar_robust.yaml` (+ robustness augmentation), compared by
    `configs/bench_colab_loso_minisar.yaml`; the scene-split models are added for reference and scored on the
    `{scene_test}` subset (the 10 MiniSAR images they did not train on).
+4. **Closing the new-sensor gap** (`configs/bench_colab_minisar_adapt.yaml`, chain script in its header):
+   * *harmonisation only, no labels*: `scripts/harmonize_testset.py` harmonises the MiniSAR test images to
+     **FARAD** statistics (never `all`, which contains MiniSAR) and writes a test manifest the bench reads via
+     an engine `cfg: {data: {root: ...}}`;
+   * *a few labels*: `scripts/make_fewshot_split.py MiniSAR --ks 5 10 20` moves k MiniSAR images (one per scene,
+     never a test scene, nested) to train; `configs/colab_loso_minisar_fewshot.yaml` fine-tunes the robust LOSO
+     model on them next to the full training set (`data.repeat_train` repeats the k images to ~15 % of the tiles);
+   * compared on `{fair}`: the 51 MiniSAR images that share no ground with any few-shot training image.
 
 ## Adding a DOTA-layout dataset
 ```
