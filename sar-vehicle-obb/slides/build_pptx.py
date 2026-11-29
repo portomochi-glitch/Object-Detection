@@ -26,7 +26,7 @@ from pptx.util import Emu, Inches, Pt
 HERE = Path(__file__).parent
 DATA, FIG = HERE / "data", HERE / "figures"
 OUT = HERE / "sarvd_overview.pptx"
-DATE = "29 Nov 2026"
+DATE = "30 Nov 2026"
 
 # palette: deep radar navy dominates, steel and ice support, teal accent; charts use the validated
 # blue / orange pair (robust / baseline) from the dataviz reference palette
@@ -50,7 +50,14 @@ AB, ST, LOSO, OFF, ADAPT = (load(n) for n in ("scene_ab_summary.json", "scene_st
                                               "loso_minisar_summary.json", "official_summary.json",
                                               "minisar_adapt_summary.json"))
 
-ADAPT_BULLETS = []  # conclusions of Results 7, written once the numbers are in
+ADAPT_BULLETS = [  # conclusions of Results 7 (minisar_adapt bench 20261129-234439)
+    [("A few labels close the gap: ", {"bold": True}),
+     ("20 labelled images (158 vehicles): 0.69 → 0.88 at 0.15 m, 0.67 → 0.86 at 0.25 m; on the 10 scene-test "
+      "images 0.95 / 0.91, matching the robust model trained on all MiniSAR (0.95 / 0.88)", {})],
+    [("Even 5 images (21 vehicles) help: ", {"bold": True}), ("+0.07 at 0.15 m, +0.09 at 0.25 m; 30 epochs, ~18 min on an L4", {})],
+    [("Contrast harmonisation alone does not help here: ", {"bold": True}),
+     ("MiniSAR is already 8-bit display data; re-fitting it costs 0.01-0.06, and the 0.5 m spacing picked from "
+      "texture is the worst (0.24) - keep 0.15-0.25 m", {})]]
 
 prs = Presentation()
 prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
@@ -342,7 +349,9 @@ cards = [
     (f"{fmt(stbase.get('rob_AP50[future_sensor]'), 2)} → {fmt(stres.get('rob_AP50[future_sensor]'), 2)}",
      "simulated future sensor: baseline → robust-trained model"),
     ("4 → 1", "four detectors behind one interface: same tiles, merging and evaluation"),
-    (fmt((LOSO or {}).get("yolo26s_loso_robust", {}).get("AP50@0.25"), 2), "unseen sensor (MiniSAR held out): robust YOLO26s AP50, 0.25 m, all 100 images"),
+    (f"{fmt((ADAPT or {}).get('yolo26s_loso_robust', {}).get('AP50@0.25{fair}'), 2)} → "
+     f"{fmt((ADAPT or {}).get('yolo26s_fs20', {}).get('AP50@0.25{fair}'), 2)}",
+     "unseen sensor (MiniSAR): robust YOLO26s as is → fine-tuned on 20 labelled images, AP50 at 0.25 m"),
 ]
 for i, (big, small) in enumerate(cards):
     x = 0.6 + i * 3.08
@@ -353,7 +362,7 @@ bullets(s, 0.6, 4.15, 12.1, 2.7, [
     [("Data: ", {"bold": True}), ("SIVED re-split by scene - the official split shares ground between train and test", {})],
     [("Best overall: ", {"bold": True}), ("YOLO26s-OBB, trained with SAR artifact augmentation (\"robust\") for any new sensor", {})],
     [("Permissive licence: ", {"bold": True}), ("Rotated RTMDet-s fine-tuned from DOTA - within 0.01-0.03 AP of YOLO up to 0.3 m", {})],
-    [("New data: ", {"bold": True}), ("harmonise first (spacing, sidelobes, contrast), then detect at 0.15-0.25 m", {})],
+    [("New data: ", {"bold": True}), ("harmonise spacing and sidelobes, detect at 0.15-0.25 m; a new sensor needs ~20 labelled images", {})],
 ], size=17)
 
 # ------------------------------------------------------------------------------------------------ 3 pipeline
@@ -706,8 +715,8 @@ if LOSO:
          ("on the same 10 images, 0.18-0.30 AP50 lower than models that trained on this sensor", {})],
         [("Robust training helps on real unseen data: ", {"bold": True}),
          ("+0.10 at 0.15 m, +0.14 at 0.25 m on all 100 images (no gain at 0.35 m)", {})],
-        [("Next: ", {"bold": True}), ("harmonise MiniSAR as a 'new sensor' and re-test; fine-tune with a few labelled "
-                                      "images of the target sensor", {})]], size=15)
+        [("Fix (Results 7): ", {"bold": True}), ("20 labelled MiniSAR images close the gap; harmonising the contrast "
+                                                 "alone does not", {})]], size=15)
 else:
     bullets(s, 0.6, 5.15, 12.1, 1.75, [
         "Question: how much accuracy is lost on a new sensor, and does robust training help on real data too?",
@@ -747,7 +756,7 @@ if ADAPT:
         pt = ser.points[3]
         pt.data_label.has_text_frame = False
         pt.data_label.show_value = True
-        pt.data_label.position = XL_LABEL_POSITION.BELOW if c == TEAL else XL_LABEL_POSITION.ABOVE
+        pt.data_label.position = XL_LABEL_POSITION.ABOVE if c == TEAL else XL_LABEL_POSITION.BELOW
         pt.data_label.number_format, pt.data_label.number_format_is_linked = "0.00", False
         pt.data_label.font.size = Pt(12)
     ch.value_axis.minimum_scale, ch.value_axis.maximum_scale = 0.4, 1.0
@@ -833,7 +842,7 @@ text(s, 0.6, 6.2, 12.1, 0.7, [[("Inputs: ", {"bold": True}), ("SICD / NITF / com
 # ------------------------------------------------------------------------------------------- 20 recommendations
 s = new_slide("Recommendations", "decision", dark=True, notes=(
     "Model choice by use case. The unseen-sensor test (MiniSAR held out) shows that a new sensor costs 0.18-0.30 AP50 "
-    "(same images, vs models that saw the sensor), so plan for harmonisation plus a small labelled fine-tuning set. Still pending: "
+    "(same images, vs models that saw the sensor), and 20 labelled images of the new sensor close that gap (Results 7). Still pending: "
     "Jetson speed."))
 recs = [("Default for new / unseen data", "YOLO26s-OBB robust", "best under every artifact (0.87 sidelobes, 0.83 "
          "future sensor), top clean accuracy, 5.8 ms / tile. AGPL-3.0", True),
@@ -851,7 +860,7 @@ bullets(s, 0.6, 5.3, 12.1, 1.6, [
     [("Always harmonise first; ", {"bold": True}), ("detect at 0.15-0.25 m target spacing; avoid 0.5 m", {})],
     [("Prefer the robust variants for any new sensor: ", {"bold": True}),
      ("≤ 0.02 lower on clean data, +0.3-0.45 on simulated future-sensor data", {})],
-    [("New sensor: ", {"bold": True}), ("0.18-0.30 AP lost without its data (MiniSAR test) - harmonise, then fine-tune on a few labelled images", {})],
+    [("New sensor: ", {"bold": True}), ("label ~20 images (~150 vehicles), fine-tune 30 epochs (~20 min): MiniSAR 0.67 → 0.86 AP50, close to full training", {})],
 ], size=16, color="DCE6F0")
 
 # ------------------------------------------------------------------------------------------- 21 caveats
@@ -862,7 +871,7 @@ items = [("Small test set", "103 images: add bootstrap confidence intervals and 
          ("Moving vehicles", "displaced and smeared movers are not handled by any model"),
          ("Umbra size check", "9.3 m vs 5.3 m median vehicle length: inspect the boxes"),
          ("Speed", "Colab L4 numbers: benchmark on the target Jetson (docs/jetson.md)"),
-         ("Next GPU runs", "MiniSAR re-test after harmonisation; fine-tune with a few target labels; more seeds")]
+         ("Next GPU runs", "few-shot with other image selections and engines; cap harmonisation's spacing pick at 0.35 m")]
 for i, (h, d) in enumerate(items):
     cx, cy = 0.6 + (i % 2) * 6.15, 1.55 + (i // 2) * 1.75
     box(s, cx, cy, 5.95, 1.5, fill=ICE)

@@ -45,6 +45,11 @@ Use `--target-spacing 0.25` (0.15-0.25 m is the most accurate range; the models 
 scene in `runs\predict_new`: `<scene>.txt` (DOTA polygons + score), `<scene>.geojson` and `<scene>_det.png`.
 Check `harmonize_report.png` and the `_det.png` images before trusting the numbers (`docs/new_data.md`).
 
+For 8-bit display images (PNG / JPG) harmonisation only re-fits the contrast; on MiniSAR that did not help and its
+texture-based spacing pick (0.5 m) was the worst - keep `--target-spacing 0.25` whatever it prints. For a sensor
+the model has never seen, the reliable fix is **~20 labelled images**: fine-tuning the robust model on them for
+30 epochs (`configs/colab_loso_minisar_fewshot.yaml`, ~20 min on a Colab L4) raised MiniSAR AP50 from 0.67 to 0.86.
+
 ## Jetson (JetPack 6, Docker)
 
 ### Once, while the Jetson (or another JetPack 6 Jetson) is online

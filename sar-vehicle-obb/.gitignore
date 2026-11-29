@@ -1,5 +1,6 @@
 # data & outputs
 data/
+!slides/data/
 runs/
 *.pt
 *.engine

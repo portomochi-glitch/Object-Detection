@@ -82,6 +82,12 @@ Overlaps that contain no labelled vehicle and that the scan misses can remain; t
      model on them next to the full training set (`data.repeat_train` repeats the k images to ~15 % of the tiles);
    * compared on `{fair}`: the 51 MiniSAR images that share no ground with any few-shot training image.
 
+   Result (robust YOLO26s, AP50 on `{fair}` at 0.15 / 0.25 m): as is 0.69 / 0.67; harmonised 0.68 / 0.61 (no
+   gain - MiniSAR is already 8-bit display data, and the 0.5 m spacing harmonise picks from texture is the worst,
+   0.24); + 5 labelled images (21 vehicles) 0.76 / 0.76; + 10 (47) 0.82 / 0.76; + 20 (158) **0.88 / 0.86**. On the 10
+   scene-split test images + 20 labels reach 0.95 / 0.91, matching the robust model trained on all MiniSAR (0.95 /
+   0.88).
+
 ## Adding a DOTA-layout dataset
 ```
 data/raw/MyData/{train,val,test}/images/*.png|tif
