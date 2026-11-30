@@ -27,3 +27,11 @@ severity sweeps).
 Figures: `augmentation_examples.jpg` and `stress_scenarios.png` (SIVED test images with simulated artifacts),
 `detections_yolo26s_robust_FARAD_101.png` (benchmark visualisation), `umbra_harmonize_report.png`
 (`harmonize_sar.py` on an Umbra Open Data SICD, CC BY 4.0). SIVED: Lin X. et al., *Remote Sensing* 15(11):2825, 2023.
+
+**Example pictures** (`figures/ex_*.png`, slides "Example - ...") are rendered from the detections the benchmarks
+saved on Drive (green found, orange false, red missed; operating threshold 0.25). Images were chosen with `--scan`
+for typical counts, not the best case:
+```
+python slides/make_examples.py --runs "<Drive>/sarvd_runs" --sived <SIVED root> --harm <harmonised MiniSAR dir> \
+    --farad FARAD_606 --minisar MiniSAR_74 --blind MiniSAR_66 MiniSAR_83
+```

@@ -11,6 +11,7 @@ Result tables and charts are filled from slides/data/*.json; missing results are
   official_summary.json       sarvd_runs/bench/<ts>/summary.json                (official SIVED split)  -> Results 8
 """
 import json
+import sys
 from pathlib import Path
 
 from PIL import Image
@@ -25,7 +26,7 @@ from pptx.util import Emu, Inches, Pt
 
 HERE = Path(__file__).parent
 DATA, FIG = HERE / "data", HERE / "figures"
-OUT = HERE / "sarvd_overview.pptx"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "sarvd_overview.pptx"  # optional output path
 DATE = "30 Nov 2026"
 
 # palette: deep radar navy dominates, steel and ice support, teal accent; charts use the validated
@@ -319,6 +320,16 @@ def callout(slide, x, y, w, h, big, small, fill=ICE, big_color=NAVY, big_size=40
 ENG = [("yolo26s", "YOLO26s-OBB"), ("rcn_r18", "RotCenterNet-R18"), ("rtmdet_r_s", "RTMDet-s scratch"),
        ("rtmdet_r_s_ft", "RTMDet-s DOTA fine-tune")]
 
+
+def legend_row(slide, x, y, size=13, vertical=False):
+    """Colour key of the example pictures (slides/make_examples.py)."""
+    for i, (c, t) in enumerate((("28C83C", "found (matches a labelled vehicle)"), ("FF9600", "false detection"),
+                                ("EB2828", "missed vehicle"))):
+        dx, dy = (0, i * 0.4) if vertical else (i * 3.6, 0)
+        box(slide, x + dx, y + dy + 0.1, 0.42, 0.13, fill=c, radius=0.0)
+        text(slide, x + dx + 0.52, y + dy - 0.04, 3.0, 0.4, t, size=size)
+
+
 # ------------------------------------------------------------------------------------------------- 1 title
 s = prs.slides.add_slide(L_BLANK)
 s.background.fill.solid()
@@ -561,6 +572,15 @@ callout(s, 9.55, 1.5, 3.15, 1.6, "0.921", "best at 0.25 m: YOLO26s-OBB", big_siz
 callout(s, 9.55, 3.3, 3.15, 1.6, "4x", "RTMDet is ~4x slower per tile than YOLO / RotCenterNet", big_size=32)
 callout(s, 9.55, 5.1, 3.15, 1.6, "≤ 0.02", "AP cost of robust training on clean images", big_size=32)
 
+# ----------------------------------------------------------------------------------- 11b example: detectors
+s = new_slide("Example - three detectors on an unseen test scene", "results", notes=(
+    "FARAD_606 from the scene-split test set (ground never seen in training), robust variants, detection at 0.25 m, "
+    "operating threshold 0.25. Picked because its counts are typical, not the best case. Rendered by "
+    "slides/make_examples.py from the detections saved by the benchmark."))
+picture(s, FIG / "ex_models_clean.png", 0.6, 1.4, w=12.1, h=4.75,
+        alt="The same FARAD test image with detections of YOLO26s, RotCenterNet and RTMDet: found 14, 11 and 11 of 16 vehicles")
+legend_row(s, 0.9, 6.3)
+
 # ------------------------------------------------------------------------------------------ 12 robustness
 s = new_slide("Results 2 - robustness to SAR artifacts (0.25 m)", "results", notes=(
     "AP50 at 0.25 m under simulated artifacts. Robust training recovers 0.15-0.20 under sidelobes and 0.08-0.11 "
@@ -685,6 +705,16 @@ heavy = [ST.get(k, {}).get("rob_AP50[future_sensor_heavy]") for k in ("yolo26s",
 callout(s, 8.5, 4.9, 4.2, 1.55, f"{fmt(heavy[0], 2)} → {fmt(heavy[1], 2)}", "", big_size=28)
 text(s, 8.7, 5.75, 3.9, 0.6, "YOLO26s on the worst-case 'heavy' variant: baseline → robust", size=12)
 
+# ----------------------------------------------------------------------------------- 15b example: artifacts
+s = new_slide("Example - the same scene with simulated artifacts", "results", notes=(
+    "FARAD_606 (scene-split test), YOLO26s baseline (top) and robust (bottom) at 0.25 m. The artifacts are "
+    "regenerated exactly as in the stress test. Sidelobes: the robust model keeps its detections. Ghosts: both "
+    "models fire on ghost copies of the vehicles (false), the robust one about half as often. Future sensor: the "
+    "baseline finds 6 of 16, the robust model 11 - close to the average change over the test set (recall 0.48 -> 0.81)."))
+picture(s, FIG / "ex_artifacts.png", 0.6, 1.3, w=12.1, h=5.05,
+        alt="Baseline and robust YOLO26s on one FARAD image: clean, -10 dB sidelobes, -8 dB ghosts and future sensor")
+legend_row(s, 0.9, 6.45)
+
 # ------------------------------------------------------------------------------------------- 16 unseen sensor
 s = new_slide("Results 6 - unseen sensor (MiniSAR held out)", "results", notes=(
     "YOLO26s trained on FARAD + MSTAR only and tested on all 100 MiniSAR (Ku band) images: how much accuracy is "
@@ -722,6 +752,26 @@ else:
         "Question: how much accuracy is lost on a new sensor, and does robust training help on real data too?",
         "Run: configs/colab_loso_minisar*.yaml and bench_colab_loso_minisar.yaml (split: scripts/make_loso_split.py)"],
         size=15)
+
+# ------------------------------------------------------------------------------------ 16b example: blind test
+s = new_slide("Example - blind test on MiniSAR (sensor never seen)", "results", notes=(
+    "Two of the 10 MiniSAR scene-split test images, which no model trained on: a hard one (MiniSAR_66: isolated "
+    "cars on a car park, 4 / 5 / 10 of 10 found) and an easy one (MiniSAR_83: rows of parked cars, 17 / 19 / 19 of "
+    "20). Columns: YOLO26s trained without MiniSAR (baseline, robust) and the robust model whose training set "
+    "included other MiniSAR scenes. Over all 10 images the never-seen models find 59 % and 67 % of the vehicles, "
+    "the model that saw MiniSAR 84 %. 0.25 m, operating threshold 0.25."))
+text(s, 0.25, 2.9, 0.75, 0.4, "hard", size=13, color=MUTED, bold=True)
+text(s, 0.25, 5.4, 0.75, 0.4, "easy", size=13, color=MUTED, bold=True)
+picture(s, FIG / "ex_minisar_blind.png", 0.95, 1.3, w=7.15, h=5.6,
+        alt="Two MiniSAR test images; trained without MiniSAR the baseline finds 4 and 17, the robust model 5 and 19, "
+            "the model that saw MiniSAR 10 and 19 vehicles")
+bullets(s, 8.2, 1.45, 4.6, 3.6, [
+    [("Never seen, hard scene: ", {"bold": True}), ("isolated cars on a bright car park are missed (4-5 of 10)", {})],
+    [("Never seen, easy scene: ", {"bold": True}), ("rows of parked cars are found (17-19 of 20)", {})],
+    [("All 10 blind images: ", {"bold": True}), ("59 % / 67 % of vehicles found (baseline / robust) vs 84 % with "
+                                               "MiniSAR in training", {})],
+    [("Fix: ", {"bold": True}), ("20 labelled images (next slides)", {})]], size=15)
+legend_row(s, 8.3, 5.55, size=12, vertical=True)
 
 # ------------------------------------------------------------------------------------ 17 closing the sensor gap
 s = new_slide("Results 7 - closing the new-sensor gap (MiniSAR)", "results", notes=(
@@ -768,6 +818,19 @@ bullets(s, 0.6, 5.2, 12.1, 1.7, ADAPT_BULLETS if ADAPT else [
     "Harmonise: scripts/harmonize_testset.py (to FARAD statistics, no labels); few labels: "
     "scripts/make_fewshot_split.py + configs/colab_loso_minisar_fewshot.yaml",
     "Bench: configs/bench_colab_minisar_adapt.yaml (chain script in its header)"], size=15)
+
+# ----------------------------------------------------------------------------------- 17b example: MiniSAR
+s = new_slide("Example - a new sensor: never seen vs a few labels", "results", notes=(
+    "MiniSAR_74: shares no ground with any labelled MiniSAR image. Robust YOLO26s trained without MiniSAR, then "
+    "the same model on the harmonised image, then fine-tuned with 5 and 20 labelled MiniSAR images; 0.25 m. "
+    "Typical image (8 -> 10 -> 12 of 13 found), not the best case."))
+picture(s, FIG / "ex_minisar_fewshot.png", 0.6, 1.45, w=12.1, h=3.6,
+        alt="One MiniSAR image: never seen 8 of 13 found, harmonised 8 of 13, 5 labelled images 10 of 13, 20 labelled images 12 of 13")
+legend_row(s, 0.9, 5.2)
+bullets(s, 0.6, 5.75, 12.1, 1.2, [
+    [("Never seen: ", {"bold": True}), ("parked rows are found, isolated cars on a different background are missed", {})],
+    [("Harmonised: ", {"bold": True}), ("darker clutter, same detections; ", {}), ("20 labelled images: ", {"bold": True}),
+     ("12 of 13 found, 2 false", {})]], size=15)
 
 # ------------------------------------------------------------------------------------------- 18 official split
 s = new_slide("Results 8 - official SIVED split", "results", notes=(
