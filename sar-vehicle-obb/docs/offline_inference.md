@@ -1,38 +1,54 @@
-# Offline inference: Windows PC and Jetson
+# Offline use: Windows PC and Jetson
 
 Detect vehicles in new SAR scenes on a machine **without internet**. Recommended model: the robust YOLO26s
 (`sarvd_runs/scene_robust/obb/yolo26s/weights/best.pt` on Google Drive), best under sidelobes, aliasing and
 ghosts (see the slides / `docs/artifacts.md`). It ships in the repo as `weights/yolo26s_robust.pt` via Git LFS:
 run `git lfs pull` on a PC with internet before copying the repo (`weights/README.md`).
 
-Two steps on every machine: **harmonise** the new data to the training look (once per sensor), then **predict**.
+Two steps on every machine: **harmonise** the new data to the training look (once per sensor), then **predict**
+(or **evaluate**, with labels converted by `scripts/gis_to_dota.py` - `docs/new_data.md`).
 
 ## Windows PC (PowerShell, NVIDIA GPU or CPU)
 
-### Once, on a PC with internet: collect the wheels
-Use the same Python version as the offline PC (here 3.11):
+### Once, on a PC with internet: pack
+Use the Python version that is installed on the offline PC (here 3.11; it must be installed on this PC too):
 ```powershell
 cd "D:\My Drive\Work\Object Detection\sar-vehicle-obb"
-py -3.11 -m pip download -d offline\wheels torch torchvision --index-url https://download.pytorch.org/whl/cu124
-py -3.11 -m pip download -d offline\wheels ".[all]"
+powershell -ExecutionPolicy Bypass -File scripts\offline_pack.ps1 -Python 3.11          # NVIDIA GPU (CUDA 12.4)
+powershell -ExecutionPolicy Bypass -File scripts\offline_pack.ps1 -Python 3.11 -Cpu     # PC without NVIDIA GPU
 ```
-CPU-only PC: use `--index-url https://download.pytorch.org/whl/cpu` instead. Fetch the trained models, then
-copy the repo folder (with `offline\wheels` and `weights\`) to the offline PC:
-```powershell
-git lfs install; git lfs pull     # weights\*.pt must be ~20 MB, not ~130-byte LFS pointer files
-dir weights
-```
+It runs `git lfs pull` (fails if `weights\*.pt` are still ~130-byte LFS pointers), downloads every wheel -
+torch, the build tools and `.[all]` - into `offline\wheels`, and pins the torch build in `offline\constraints.txt`
+so the offline install cannot swap it for a CPU-only torch. Copy the whole folder (with `weights\` and
+`offline\`, ~3-4 GB with CUDA) to the offline PC, e.g. `C:\sar-vehicle-obb`.
 
 ### On the offline PC: install
 ```powershell
 cd C:\sar-vehicle-obb
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install --no-index --find-links offline\wheels torch torchvision
-pip install --no-index --find-links offline\wheels -e ".[all]"
-$env:SARVD_OFFLINE = "1"          # no update checks / downloads (set it in every new shell)
-python -m pytest -q               # optional self-check
+powershell -ExecutionPolicy Bypass -File scripts\offline_install.ps1 -Python 3.11
 ```
+It creates `.venv`, installs from `offline\wheels` with `--no-index`, checks the models, prints whether the GPU
+is visible and runs the unit tests. Then, in every new PowerShell window:
+```powershell
+cd C:\sar-vehicle-obb
+.venv\Scripts\Activate.ps1        # if blocked: Set-ExecutionPolicy -Scope Process Bypass
+$env:SARVD_OFFLINE = "1"          # no update checks / downloads
+```
+<details><summary>Same steps by hand</summary>
+
+```powershell
+# PC with internet
+git lfs install; git lfs pull                                              # weights\*.pt ~21 MB each
+py -3.11 -m pip download -d offline\wheels pip "setuptools>=68" wheel       # needed by pip install -e offline
+py -3.11 -m pip download -d offline\wheels torch torchvision --index-url https://download.pytorch.org/whl/cu124
+# write the downloaded versions to offline\constraints.txt, e.g. torch==2.6.0+cu124 and torchvision==0.21.0+cu124
+py -3.11 -m pip download -d offline\wheels --find-links offline\wheels -c offline\constraints.txt ".[all]"
+# offline PC
+py -3.11 -m venv .venv; .venv\Scripts\Activate.ps1
+pip install --no-index --find-links offline\wheels -c offline\constraints.txt torch torchvision
+pip install --no-index --find-links offline\wheels -c offline\constraints.txt -e ".[all]"
+```
+</details>
 
 ### Harmonise, then detect
 ```powershell

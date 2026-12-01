@@ -5,7 +5,7 @@ The files in this folder are stored with **Git LFS**. After `git clone`, fetch t
 git lfs install      # once per machine
 git lfs pull         # downloads weights/*.pt and weights/*.onnx
 ```
-For an offline machine, run this on a PC with internet and copy the repo folder (with `weights/`) across.
+For an offline Windows PC, `scripts\offline_pack.ps1` does this (plus all Python wheels); see `docs/offline_inference.md`.
 TensorRT `.engine` files are not stored here: build them on each Jetson (`docs/offline_inference.md`).
 
 | file | model | trained with | use it for |
