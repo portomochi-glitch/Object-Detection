@@ -2,7 +2,8 @@
 
 Step-by-step offline commands (PC and Jetson): [offline_inference.md](offline_inference.md).
 
-1. **Train on a workstation/GPU server** (`sarvd train`), copy `best.pt` to the Jetson.
+1. **Train on a workstation/GPU server** (`sarvd train`), copy `best.pt` to the Jetson - or use the released
+   `weights/yolo26s_robust.pt` (Git LFS: `git lfs pull` before copying the repo; `weights/README.md`).
 2. **On the Jetson**, use the Ultralytics JetPack container (matches CUDA/TensorRT):
    ```bash
    docker build -f docker/Dockerfile.jetson -t sarvd:jetson --build-arg BASE=ultralytics/ultralytics:latest-jetson-jetpack6 .

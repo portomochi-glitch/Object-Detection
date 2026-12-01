@@ -26,8 +26,9 @@ class TiledDetector:
                  batch: int = 16, device=None, half: bool = False, drop_border_px: int = 3,
                  class_names: list[str] | None = None, fixed_batch: bool | None = None, max_det: int = 1000,
                  engine: str | None = None, cfg: dict | None = None):
-        from .engines import detect_engine, get_engine
+        from .engines import check_weights, detect_engine, get_engine
 
+        check_weights(weights)
         self.engine_name = engine or detect_engine(weights)
         self.engine = get_engine(self.engine_name, cfg)
         kw = dict(half=half, batch=batch, imgsz=tile, tile_iou=tile_iou, max_det=max_det)

@@ -14,7 +14,7 @@ measures SIVED, measures your data, converts your data and reports how close the
 python scripts/harmonize_sar.py reference data/raw/SIVED          # once -> configs/harmonize/sived_reference.json
 python scripts/harmonize_sar.py selftest  data/raw/SIVED          # proves the procedure (known answer)
 python scripts/harmonize_sar.py harmonize my_scenes/ --out my_scenes_h --ground --sived data/raw/SIVED
-sarvd predict -w best.pt my_scenes_h/images --target-spacing <spacing printed by harmonize>
+sarvd predict -w weights/yolo26s_robust.pt my_scenes_h/images --target-spacing <spacing printed by harmonize>
 ```
 `configs/harmonize/sived_reference.json` is committed, so `reference` is only needed if you change SIVED or the
 training spacings.

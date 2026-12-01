@@ -162,6 +162,10 @@ def main(argv=None):
     from .offline import apply_offline_env
 
     apply_offline_env()
+    if getattr(args, "weights", None):
+        from .engines import check_weights
+
+        check_weights(args.weights)
 
     if args.cmd == "licenses":
         from .bench import licences_markdown

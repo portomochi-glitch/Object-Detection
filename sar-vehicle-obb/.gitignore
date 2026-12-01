@@ -10,6 +10,8 @@ runs/
 *.tiff
 *.ntf
 !tests/data/**
+!weights/*.pt
+!weights/*.onnx
 # python
 __pycache__/
 *.egg-info/

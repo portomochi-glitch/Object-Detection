@@ -44,13 +44,28 @@ boxes back to the native pixels. Example: a 4.5 m car in a 0.1 m/px image is 45 
 
 ## Install
 ```bash
+git lfs install                   # once per machine: trained models in weights/ are Git LFS files
 git clone <your-remote>/Object-Detection.git && cd Object-Detection/sar-vehicle-obb
+git lfs pull                      # only needed if git-lfs was installed after cloning
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[all]"           # core + rasterio, sarpy, gdown, pytest
 pytest -q                         # unit tests
 ```
 GPU training: install the CUDA build of PyTorch first (pytorch.org). Docker: `docker/Dockerfile`
 (x86 GPU) and `docker/Dockerfile.jetson`.
+
+## Trained models
+Ready-to-use detectors are in [`weights/`](weights/README.md) (Git LFS), so new data can be detected without retraining:
+
+| file | use |
+|---|---|
+| `weights/yolo26s_robust.pt` (+ `.onnx`) | **default**: scene split + sidelobe / aliasing / ambiguity augmentation |
+| `weights/yolo26s_minisar_k20.pt` | MiniSAR-like data: robust model fine-tuned on 20 labelled MiniSAR images |
+
+```bash
+sarvd predict -w weights/yolo26s_robust.pt my_scenes_h/images --target-spacing 0.25 --out runs/predict_new
+```
+Offline PC / Jetson: [docs/offline_inference.md](docs/offline_inference.md).
 
 ## Google Colab
 Keep the repo in Google Drive (`My Drive/Work/Object Detection/sar-vehicle-obb`, or upload `sar-vehicle-obb.zip`
@@ -150,7 +165,8 @@ src/sarvd/      io, tiling, geometry (rotated IoU/NMS), labels, prepare, train, 
                 evaluate, robustness, artifacts, convert, harmonize, bench, offline, cli, datasets/{sived,dota},
                 engines/{ultralytics,native,mmrotate,cfar}, models/{fm_backbone,examples}
 scripts/        harmonize_sar.py, sived_leak_check.py, sived_split_verify.py, build_mmcv.sh, ...
-docs/           datasets, conversion, training (augmentation + FM backbone), artifacts, new_data, jetson
+docs/           datasets, conversion, training (augmentation + FM backbone), artifacts, new_data, jetson, offline_inference
+weights/        released trained models (Git LFS) - see weights/README.md
 docker/ notebooks/ tests/
 ```
 

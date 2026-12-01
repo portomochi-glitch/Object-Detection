@@ -12,3 +12,6 @@
 *.onnx binary
 *.zip binary
 *.bundle binary
+# Released model weights are stored with Git LFS (git lfs pull)
+sar-vehicle-obb/weights/*.pt filter=lfs diff=lfs merge=lfs -text
+sar-vehicle-obb/weights/*.onnx filter=lfs diff=lfs merge=lfs -text

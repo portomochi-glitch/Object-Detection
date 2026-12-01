@@ -58,3 +58,17 @@ def test_registry_and_licences():
     assert detect_engine(None) == "cfar"
     lic = licenses()
     assert "AGPL" in lic["ultralytics"].code and "Apache" in lic["mmrotate"].code
+
+
+def test_check_weights_rejects_lfs_pointer(tmp_path):
+    import pytest
+
+    from sarvd.engines import check_weights
+
+    ptr = tmp_path / "model.pt"
+    ptr.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 21000000\n")
+    with pytest.raises(FileNotFoundError, match="git lfs pull"):
+        check_weights(str(ptr))
+    real = tmp_path / "real.pt"
+    real.write_bytes(b"PK\x03\x04" + b"\0" * 2048)
+    check_weights([str(real), None, "yolo26s-obb.pt"])  # real file, None and a not-yet-downloaded name pass

@@ -2,8 +2,8 @@
 
 Detect vehicles in new SAR scenes on a machine **without internet**. Recommended model: the robust YOLO26s
 (`sarvd_runs/scene_robust/obb/yolo26s/weights/best.pt` on Google Drive), best under sidelobes, aliasing and
-ghosts (see the slides / `docs/artifacts.md`). Copy it into the repo as `weights/yolo26s_robust.pt`
-(`*.pt` is git-ignored).
+ghosts (see the slides / `docs/artifacts.md`). It ships in the repo as `weights/yolo26s_robust.pt` via Git LFS:
+run `git lfs pull` on a PC with internet before copying the repo (`weights/README.md`).
 
 Two steps on every machine: **harmonise** the new data to the training look (once per sensor), then **predict**.
 
@@ -16,8 +16,12 @@ cd "D:\My Drive\Work\Object Detection\sar-vehicle-obb"
 py -3.11 -m pip download -d offline\wheels torch torchvision --index-url https://download.pytorch.org/whl/cu124
 py -3.11 -m pip download -d offline\wheels ".[all]"
 ```
-CPU-only PC: use `--index-url https://download.pytorch.org/whl/cpu` instead. Copy the repo folder (with
-`offline\wheels` and `weights\`) to the offline PC.
+CPU-only PC: use `--index-url https://download.pytorch.org/whl/cpu` instead. Fetch the trained models, then
+copy the repo folder (with `offline\wheels` and `weights\`) to the offline PC:
+```powershell
+git lfs install; git lfs pull     # weights\*.pt must be ~20 MB, not ~130-byte LFS pointer files
+dir weights
+```
 
 ### On the offline PC: install
 ```powershell
@@ -49,6 +53,7 @@ For 8-bit display images (PNG / JPG) harmonisation only re-fits the contrast; on
 texture-based spacing pick (0.5 m) was the worst - keep `--target-spacing 0.25` whatever it prints. For a sensor
 the model has never seen, the reliable fix is **~20 labelled images**: fine-tuning the robust model on them for
 30 epochs (`configs/colab_loso_minisar_fewshot.yaml`, ~20 min on a Colab L4) raised MiniSAR AP50 from 0.67 to 0.86.
+That MiniSAR model ships as `weights\yolo26s_minisar_k20.pt`: use it in place of `yolo26s_robust.pt` for MiniSAR data.
 
 ## Jetson (JetPack 6, Docker)
 

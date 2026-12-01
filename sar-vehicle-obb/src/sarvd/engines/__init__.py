@@ -31,6 +31,26 @@ def get_engine(name: str, cfg: dict | None = None) -> Engine:
     return engine_class(name)(cfg)
 
 
+_LFS_POINTER = b"version https://git-lfs.github.com/spec/"
+
+
+def check_weights(weights) -> None:
+    """Fail with a clear message when a weights file is a Git LFS pointer, i.e. the repo was cloned
+    or copied without ``git lfs pull`` (otherwise the engines fail with an unreadable unpickling error)."""
+    for w in weights if isinstance(weights, (list, tuple)) else [weights]:
+        if w is None:
+            continue
+        p = Path(w)
+        try:
+            head = p.read_bytes()[:64] if p.is_file() and p.stat().st_size < 1024 else b""
+        except OSError:
+            continue
+        if head.startswith(_LFS_POINTER):
+            raise FileNotFoundError(
+                f"{p} is a Git LFS pointer, not the model. On a PC with internet run "
+                f"'git lfs install' and 'git lfs pull' in the repo, then copy the repo again (weights/README.md).")
+
+
 def detect_engine(weights: str | Path | None) -> str:
     """Guess the engine from a weights path (explicit --engine always wins)."""
     if weights is None:
