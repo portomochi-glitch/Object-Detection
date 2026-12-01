@@ -108,3 +108,52 @@ Then, in this order:
 (unknown dB scale and gain, complex with random phase) and harmonised back (mean error ≈ 2 grey levels,
 correlation 1.00), and a point target processed without weighting is detected as such and brought from -13.9 dB
 to -35.6 dB peak sidelobes, while weighted data is left alone.
+
+## Evaluating on your own labelled data (QGIS labels, GeoTIFF and SLC)
+
+### 1. Labels: QGIS shapefile / GeoJSON -> DOTA
+Draw each vehicle as a **polygon outline** (a rotated rectangle around the vehicle; points and lines are skipped -
+rotated-box evaluation needs length, width and heading). Then:
+```bash
+python scripts/gis_to_dota.py --images D:/sar/tiff --labels D:/sar/labels.shp --out D:/sar/tiff_dota
+#   --class-field type    keep a class attribute (else every feature is 'vehicle'; eval only knows
+#                         vehicle / car / tank - other names are dropped from the ground truth)
+#   --labels a folder     one file per image (same stem as the image) or shared files cut per image footprint
+```
+It writes `labels/<stem>.txt` (DOTA, pixel coordinates of that image), `previews/<stem>.png` (boxes in red on the
+image - **open a few**) and a table per image: georeferencing used, vehicles kept / outside the image / skipped, and
+the median vehicle **length and width in metres** (cars ~4-5 m x 1.8-2 m). A wrong size or boxes beside the
+vehicles means a wrong CRS, pairing or pixel spacing. How coordinates are mapped:
+
+| image | mapping | note |
+|---|---|---|
+| GeoTIFF / geocoded product | geotransform, labels reprojected to the image CRS (.prj) | exact |
+| SLC TIFF / NITF with GCPs (or RPCs) | GDAL's GCP / RPC model - the same one QGIS uses to display it | ignores terrain: fine if the labels were drawn on this SLC in QGIS; labels drawn on a *different* (geocoded) product of the scene can be off by metres - check the preview |
+| no georeferencing | label coordinates are pixels; QGIS's y = -row is detected | label file needs the image's stem |
+
+The labels stay valid for the harmonised copy: `harmonize_sar.py` keeps the native grid and the file stem.
+
+### 2. Pixel spacing - especially for SLC
+Detected GeoTIFFs in a projected CRS carry their spacing. **SLC TIFFs usually do not, and are in slant range**:
+write a sidecar `<image>.tif.json` with the *ground* spacing, e.g.
+`{"pixel_spacing_row": 0.62, "pixel_spacing_col": 0.48}`, where the range axis is
+`slant range spacing / sin(incidence angle)` (= / cos(grazing angle)) and azimuth is unchanged. Which axis (row or
+column) is range depends on the product - see its metadata. SICD / NITF read by sarpy: use `--ground` instead.
+The converter's length check (step 1, `--pixel-spacing row,col` if no sidecar) confirms the spacing.
+Products coarser than ~1 m cannot be brought to the 0.1-0.5 m training spacings (max 2x upsampling).
+
+### 3. Evaluate raw and harmonised, compare
+```bash
+W=weights/yolo26s_robust.pt
+# GeoTIFF (detected amplitude / dB / uint8)
+sarvd eval -w $W --images D:/sar/tiff --labels D:/sar/tiff_dota/labels --target-spacing 0.15 0.25 0.35 --out runs/eval_tiff_raw
+python scripts/harmonize_sar.py harmonize D:/sar/tiff --out D:/sar/tiff_h --ref-sensor FARAD     # --kind db if in dB
+sarvd eval -w $W --images D:/sar/tiff_h/images --labels D:/sar/tiff_dota/labels --target-spacing 0.15 0.25 0.35 --out runs/eval_tiff_harm
+# SLC: harmonise (apodises unweighted data, removes sidelobes) - evaluating raw complex data is not recommended
+python scripts/gis_to_dota.py --images D:/sar/slc --labels D:/sar/slc_labels --out D:/sar/slc_dota
+python scripts/harmonize_sar.py harmonize D:/sar/slc --out D:/sar/slc_h --ref-sensor FARAD
+sarvd eval -w $W --images D:/sar/slc_h/images --labels D:/sar/slc_dota/labels --target-spacing 0.15 0.25 0.35 --out runs/eval_slc_harm
+```
+Each run writes `eval_summary.md/.csv` (mAP50, P, R, F1, best F1 per target spacing), and per spacing
+`metrics.json`, `dets/*.txt` and `vis_*.png` (detections green, labels red). Compare the summaries; repeat with
+`-w weights/yolo26s_minisar_k20.pt`. Pick spacing / model on part of the images and report on the rest.

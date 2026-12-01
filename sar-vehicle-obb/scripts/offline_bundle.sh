@@ -23,7 +23,7 @@ mkdir -p "$OUT"/{wheels,weights,torch/hub/checkpoints,data}
 echo "== python wheels"
 pip download -d "$OUT/wheels" --index-url "$TORCH_INDEX" torch torchvision
 pip download -d "$OUT/wheels" numpy opencv-python-headless shapely scipy pyyaml tifffile tqdm \
-    "ultralytics>=8.3.200" rasterio sarpy gdown pytest onnx onnxslim onnxruntime matplotlib \
+    "ultralytics>=8.3.200" rasterio pyshp sarpy gdown pytest onnx onnxslim onnxruntime matplotlib \
     setuptools wheel ninja
 if [ "${BUILD_MMCV:-0}" = "1" ]; then
   echo "== MMRotate stack (Apache-2.0); mmcv is compiled here"
