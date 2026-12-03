@@ -7,6 +7,7 @@
 #   sarvd train -c configs/colab_loso_minisar_fewshot.yaml --engine ultralytics \
 #         --init-from /content/drive/MyDrive/sarvd_runs/loso_minisar_robust/obb/yolo26s/weights/best.pt \
 #         -o data.root=/content/data/processed/loso_minisar_k$K train.name=yolo26s_k$K
+#   Outside Colab: --init-from weights/yolo26s_loso_minisar_robust.pt (the same checkpoint, released via Git LFS).
 # The validation set holds no MiniSAR, so best.pt is not chosen on the new sensor: benchmark last.pt.
 _base_: colab_loso_minisar_robust.yaml
 
