@@ -78,6 +78,7 @@ Ready-to-use detectors are in [`weights/`](weights/README.md) (Git LFS), so new 
 |---|---|
 | `weights/yolo26s_robust.pt` (+ `.onnx`) | **default**: scene split + sidelobe / aliasing / ambiguity augmentation |
 | `weights/yolo26s_minisar_k20.pt` | MiniSAR-like data: robust model fine-tuned on 20 labelled MiniSAR images |
+| `weights/rtmdet_r_s_ft_robust.pth` (+ `.py`) | Apache-2.0 alternative (MMRotate RTMDet-s, DOTA-pretrained, robust augmentation); `rtmdet_r_s_robust.pth` is the non-pretrained baseline |
 
 Use `--target-spacing 0.25` (0.15-0.25 m is the most accurate range), `--device 0` for the GPU or `--device cpu`.
 
